@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ReflectOS" />
+  <title>ReflectOS v2 — 中文教學知識系統</title>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --muted-bg: #efede6;
+      --border: #e2dfd6;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.55;
+      display: flex; height: 100dvh; overflow: hidden;
+    }
+
+    .sidebar {
+      width: 228px; background: var(--surface); border-right: 1px solid var(--border);
+      padding: 18px 12px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+    }
+    .brand { padding: 4px 8px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+    .brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .nav-btn {
+      width: 100%; text-align: left; padding: 10px 11px; border: none; background: transparent;
+      border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--muted); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; font-family: inherit;
+    }
+    .nav-btn:hover { background: var(--muted-bg); color: var(--text); }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .nav-footer { margin-top: auto; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; color: var(--muted); }
+
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); z-index: 90;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      justify-content: space-around; align-items: center;
+    }
+    .m-nav-btn {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 10.5px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; cursor: pointer;
+    }
+    .m-nav-btn span.ico { font-size: 18px; line-height: 1.1; }
+    .m-nav-btn.active { color: var(--accent); }
+
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+    .topbar {
+      min-height: 54px; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 8px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; flex-wrap: wrap;
+    }
+    .top-search {
+      flex: 1; min-width: 190px; max-width: 440px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+      background: var(--bg); font-size: 13.5px; font-family: inherit;
+    }
+    .workspace { flex: 1; overflow-y: auto; padding: 22px 26px; -webkit-overflow-scrolling: touch; }
+    .screen { display: none; max-width: 1180px; margin: 0 auto; }
+    .screen.active { display: block; }
+
+    .page-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
+    h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 14px;
+    }
+    .label {
+      font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .title { font-size: 15.5px; font-weight: 650; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    .btn {
+      padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+      font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; color: var(--text); white-space: nowrap;
+    }
+    .btn:hover { background: var(--muted-bg); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .chip {
+      display: inline-block; font-size: 11.5px; padding: 3px 9px; border-radius: 6px;
+      background: var(--muted-bg); color: var(--muted); font-weight: 600; margin: 2px 5px 2px 0;
+    }
+    .chip.clickable { cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+    .chip.clickable:hover, .chip.clickable.selected { background: var(--accent-soft); color: var(--accent); border-color: #bfdbfe; }
+    .chip.green { background: var(--green-soft); color: var(--green); }
+    .chip.amber { background: var(--amber-soft); color: var(--amber); }
+    .chip.red { background: var(--red-soft); color: var(--red); }
+    .chip.purple { background: var(--purple-soft); color: var(--purple); }
+
+    textarea, input[type="text"], select {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: inherit; font-size: 14px; margin-bottom: 10px; background: var(--surface);
+    }
+
+    .prep-hero {
+      background: linear-gradient(135deg, #ffffff 0%, #f4f7ff 100%);
+      border: 1px solid #dbeafe; border-radius: 12px; padding: 18px; margin-bottom: 16px;
+    }
+    .prep-box { border-radius: 9px; padding: 13px 15px; border: 1px solid var(--border); background: var(--surface); }
+    .prep-box h3 { font-size: 13.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .prep-box ul { padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
+
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 14px; overflow-x: auto; }
+    .tab-btn {
+      padding: 8px 12px; border: none; background: transparent; cursor: pointer; font-family: inherit;
+      font-size: 13.5px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .graph-box { background: #fbfaf6; border: 1px solid var(--border); border-radius: 10px; height: 360px; position: relative; overflow: hidden; }
+    .mm-branch { margin-left: 18px; padding-left: 10px; border-left: 2px solid var(--border); margin-top: 6px; }
+    .mm-node {
+      display: inline-block; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--surface); font-size: 13px; margin: 3px 0; cursor: pointer;
+    }
+
+    .km-toolbar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .km-toolbar-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .km-shell { display: grid; grid-template-columns: 1fr 350px; gap: 14px; height: calc(100dvh - 240px); min-height: 460px; }
+    .km-canvas-wrap {
+      background-color: #fbfaf6;
+      background-image: radial-gradient(#d5d2c8 1.1px, transparent 1.1px);
+      background-size: 20px 20px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      position: relative; overflow: hidden; cursor: grab; touch-action: none;
+    }
+    .km-canvas-wrap:active { cursor: grabbing; }
+    .km-float-controls {
+      position: absolute; bottom: 10px; left: 10px; display: flex; gap: 5px; z-index: 5;
+      background: rgba(255,255,255,0.94); padding: 5px 7px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .km-zoom-hint {
+      position: absolute; top: 8px; left: 10px; right: 10px; font-size: 11px; color: var(--muted);
+      background: rgba(255,255,255,0.88); padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); pointer-events: none;
+    }
+    .km-inspector { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; overflow-y: auto; }
+    .km-sec-title {
+      font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 12px 0 6px;
+      padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: space-between;
+    }
+    .km-link-card {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; margin-bottom: 6px;
+      font-size: 12.5px; cursor: pointer; background: var(--bg);
+    }
+    .km-legend-pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+      padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border); cursor: pointer; background: var(--surface);
+    }
+    .km-legend-pill.off { opacity: 0.4; background: var(--muted-bg); }
+    .km-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    svg text { font-family: inherit; user-select: none; }
+    .km-node { cursor: pointer; touch-action: none; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 150; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 740px; max-width: 100%; max-height: 88dvh; background: var(--surface);
+      border-radius: 12px; padding: 16px; display: flex; flex-direction: column;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+    }
+    .summary-strip {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px;
+      background: var(--bg); border-radius: 8px; margin-bottom: 10px; font-size: 12.5px;
+    }
+    .preview-textarea {
+      flex: 1; min-height: 200px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; line-height: 1.55; background: #fafaf8; resize: vertical;
+    }
+    .toast {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none; z-index: 200; max-width: 90vw; text-align: center;
+    }
+
+    @media (max-width: 820px) {
+      .sidebar { display: none; }
+      .mobile-nav { display: flex; }
+      .topbar { padding: 8px 12px; }
+      .top-search { max-width: 100%; font-size: 16px; }
+      .workspace { padding: 14px 12px calc(86px + env(safe-area-inset-bottom)); }
+      h1 { font-size: 18.5px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      textarea, input[type="text"], select { font-size: 16px; }
+      .km-shell { grid-template-columns: 1fr; height: auto; }
+      .km-canvas-wrap { height: 350px; }
+      .km-inspector { max-height: 440px; }
+      .km-zoom-hint { font-size: 10px; }
+      .km-toolbar input[type="text"] { width: 100% !important; }
+      .preview-textarea { min-height: 160px; font-size: 13px; }
+      .btn { padding: 8px 11px; font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">ReflectOS v2</div>
+      <div class="brand-sub">中文教學知識系統（空殼安全版）</div>
+    </div>
+    <button class="nav-btn active" data-screen="home" onclick="go('home')"><span>🏠 備課與教研主頁</span></button>
+    <button class="nav-btn" data-screen="import" onclick="go('import')"><span>📥 每週批量匯入</span><span class="chip" id="navRefCnt" style="margin:0;">0</span></button>
+    <button class="nav-btn" data-screen="prep" onclick="go('prep')"><span>🔍 備課查詢</span></button>
+    <button class="nav-btn" data-screen="knowledge" onclick="go('knowledge')"><span>📚 教學知識庫</span></button>
+    <button class="nav-btn" data-screen="map" onclick="go('map')"><span>🗺️ 知識地圖</span><span class="chip purple" id="navMapCnt" style="margin:0;">0</span></button>
+    <button class="nav-btn" data-screen="export" onclick="go('export')"><span>🎓 Portfolio 與備份</span></button>
+    <div class="nav-footer">
+      <div id="storageBadge">💾 本機空白資料庫</div>
+      <div style="margin-top:4px;" id="backupReminder">上次備份：尚未匯出</div>
+    </div>
+  </aside>
+
+  <nav class="mobile-nav">
+    <button class="m-nav-btn active" data-screen="home" onclick="go('home')"><span class="ico">🏠</span><span>主頁</span></button>
+    <button class="m-nav-btn" data-screen="import" onclick="go('import')"><span class="ico">📥</span><span>匯入</span></button>
+    <button class="m-nav-btn" data-screen="prep" onclick="go('prep')"><span class="ico">🔍</span><span>備課</span></button>
+    <button class="m-nav-btn" data-screen="knowledge" onclick="go('knowledge')"><span class="ico">📚</span><span>知識庫</span></button>
+    <button class="m-nav-btn" data-screen="map" onclick="go('map')"><span class="ico">🗺️</span><span>地圖</span></button>
+    <button class="m-nav-btn" data-screen="export" onclick="go('export')"><span class="ico">🎓</span><span>備份</span></button>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <input type="text" class="top-search" id="topSearch" placeholder="🔍 備課搜尋：重組句子、默書、實用文…" onkeydown="if(event.key==='Enter') quickPrepSearch(this.value)" />
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="btn btn-sm" id="anonToggleBtn" onclick="toggleAnon()">🛡️ 對外匿名：關</button>
+        <button class="btn btn-primary btn-sm" onclick="openBackupPreview()">💾 備份 OneDrive</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+
+      <!-- 1. 首頁 -->
+      <section id="screen-home" class="screen active">
+        <div class="page-head">
+          <div>
+            <h1>準備聽日上堂？快速提取過往經驗</h1>
+            <p class="sub">此公開網址只載有系統空殼，你的所有教學與學生資料只存於本機及私人 OneDrive。</p>
+          </div>
+          <button class="btn btn-primary" onclick="go('import')">📥 貼入本週 AI 反思</button>
+        </div>
+
+        <!-- 首次開啟空殼時顯示的一鍵還原導引 -->
+        <div class="card" id="emptyRestoreBanner" style="display:none; border-left:4px solid var(--green); background:var(--green-soft);">
+          <div class="title">👋 歡迎！呢個係 100% 純淨無資料的 ReflectOS 空殼</div>
+          <p style="font-size:13.5px; margin-bottom:10px;">
+            如果係第一次喺手機桌面開呢個 App，請先從你私人 OneDrive 匯入剛才存好嘅 <code>.json</code> 備份檔，即時還原全部資料（資料只會存留喺你部手機本機）：
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-primary" style="margin:0;">
+              📂 立即從 OneDrive 還原 (.json)
+              <input type="file" accept=".json,application/json,text/plain" style="display:none;" onchange="previewRestoreFromJSON(this)" />
+            </label>
+            <button class="btn" onclick="go('import')">或直接開始輸入新反思 →</button>
+          </div>
+        </div>
+
+        <div class="prep-hero">
+          <div class="label" style="color:var(--accent);"><span>📌 點選明天要教的課題，3 秒提取做法與避坑提示</span><span>備課捷徑</span></div>
+          <div id="homeTopicChips" style="margin-bottom:12px;"></div>
+          <div id="homeQuickPrepPreview"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="label"><span>🗓️ 本週工作流狀態</span><span class="chip green" id="homeMonthCount"></span></div>
+            <div class="title">本週只需做兩件事</div>
+            <ul style="padding-left:18px; font-size:13.5px; color:var(--text); display:flex; flex-direction:column; gap:6px; margin:8px 0 12px;">
+              <li><strong>週五／週六（10 分鐘）：</strong>把手機與免費 AI 整理完的筆記（用學生代號），一次過貼入「匯入」。</li>
+              <li><strong>定期備份（2 分鐘）：</strong>按右上角「備份 OneDrive」，存至「檔案／OneDrive」。</li>
+            </ul>
+            <button class="btn btn-sm" onclick="go('import')">打開每週批量匯入 →</button>
+          </div>
+
+          <div class="card">
+            <div class="label"><span>💡 自動浮現的教學提醒</span><span class="chip amber">焦點追蹤</span></div>
+            <div id="homeSalienceBox" style="font-size:13.5px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 每週批量匯入 -->
+      <section id="screen-import" class="screen">
+        <div class="page-head">
+          <div>
+            <h1>每週批量匯入</h1>
+            <p class="sub">支援貼上 <strong>B 標籤清單（- 教學策略：）</strong>、<strong>A 標題（# 教學策略）</strong>、<strong>JSON</strong> 或純文字，多篇可用 === 分隔。</p>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="loadImportSample('prose')">載入 B 範例</button>
+            <button class="btn btn-sm" onclick="loadImportSample('heading')">載入 A 範例</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="label">
+            <span>貼上 AI 整理後的課後反思（建議以「姓(班別-學號)」代號記錄）</span>
+            <span class="chip">三層自動解析</span>
+          </div>
+          <textarea id="batchInput" rows="6" placeholder="直接貼上即可：&#10;• 支援 - 教學策略： / - 教具： / - 原則挑戰： / - 新問題：&#10;• 支援 # 教學策略 / # 學生困難&#10;• 支援 JSON 或普通廣東話總結（多篇之間用 === 分隔）"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-sm" onclick="copyExternalPrompt()">📋 複製推薦提問句</button>
+            <div style="display:flex; gap:8px;">
+              <button class="btn" onclick="previewBatchImport()">1. 預覽解析</button>
+              <button class="btn btn-primary" onclick="directBatchImport()">✓ 一鍵直接入庫</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="importPreviewBox" style="display:none; border:2px solid var(--accent);">
+          <div class="label">
+            <span style="color:var(--accent);">解析預覽（確認無誤後寫入本機資料庫）</span>
+            <button class="btn btn-primary btn-sm" onclick="confirmPreviewImport()">✓ 確認全部寫入</button>
+          </div>
+          <div id="importPreviewContent"></div>
+        </div>
+
+        <div class="card">
+          <div class="label"><span>最近已入庫反思紀錄</span><span id="refCountLabel"></span></div>
+          <div id="importedRefList"></div>
+        </div>
+      </section>
+
+      <!-- 3. 備課查詢 -->
+      <section id="screen-prep" class="screen">
+        <div class="page-head">
+          <div>
+            <h1>備課查詢（4 格實戰備課單）</h1>
+            <p class="sub">選取或搜尋課題／學生代號，即時整理出卡關位、教具、失效邊界與提醒，可一鍵複製貼回 Word。</p>
+          </div>
+        </div>
+
+        <div class="card" style="padding:12px 14px;">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="prepFilterInput" placeholder="搜尋課題、策略或學生代號…" style="margin:0; flex:1; min-width:200px;" oninput="renderPrepPage(this.value)" />
+            <div id="prepTopicButtons" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+          </div>
+        </div>
+
+        <div id="prepSheetArea"></div>
+      </section>
+
+      <!-- 4. 教學知識庫 -->
+      <section id="screen-knowledge" class="screen">
+        <div class="page-head">
+          <div>
+            <h1>教學知識庫</h1>
+            <p class="sub">所有知識隨匯入或還原自動累積；全圖譜白板探索可切換至「🗺️ 地圖」。</p>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchKTab('principles', this)">⚖️ 原則與理念</button>
+          <button class="tab-btn" onclick="switchKTab('strategies', this)">🧰 策略與教具</button>
+          <button class="tab-btn" onclick="switchKTab('students', this)">👧 學生檔案</button>
+          <button class="tab-btn" onclick="switchKTab('graph', this)">🕸️ 簡圖與心智圖</button>
+        </div>
+
+        <div id="ktab-principles" class="tab-pane active"></div>
+        <div id="ktab-strategies" class="tab-pane"></div>
+        <div id="ktab-students" class="tab-pane"></div>
+        <div id="ktab-graph" class="tab-pane">
+          <div class="card">
+            <div class="label">
+              <span>單課題關聯與心智圖</span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm btn-primary" id="btnSubGraph" onclick="setLayer2Mode('graph')">🕸️ 知識圖譜</button>
+                <button class="btn btn-sm" id="btnSubMind" onclick="setLayer2Mode('mindmap')">🌿 心智圖</button>
+              </div>
+            </div>
+            <div id="layer2Container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 知識地圖 -->
+      <section id="screen-map" class="screen">
+        <div class="page-head">
+          <div>
+            <h1>知識地圖（Knowledge Map）</h1>
+            <p class="sub">Prezi / Obsidian 白板探索：拖曳節點、縮放平移，點擊課題／學生／原則追蹤實證脈絡。</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <label class="btn btn-sm" style="margin:0;">
+              📂 載入外部 Graph_Data.json
+              <input type="file" accept=".json,application/json,text/plain" style="display:none;" onchange="loadExternalGraphJSON(this)" />
+            </label>
+            <button class="btn btn-sm" id="btnUseLiveStore" style="display:none;" onclick="resetToLiveGraph()">↺ 切回即時知識庫</button>
+          </div>
+        </div>
+
+        <div class="km-toolbar">
+          <div class="km-toolbar-row">
+            <input type="text" id="kmSearchInput" placeholder="🔎 搜尋任何節點…" style="margin:0; width:320px;" oninput="searchMapNode(this.value)" />
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="kmFocusToggleBtn" onclick="toggleMapFocusOnly()">🎯 僅顯示關聯子網：關</button>
+              <button class="btn btn-sm" onclick="resetMapLayout()">↺ 重排位置</button>
+              <span class="chip" id="kmStatsBadge" style="margin:0;">0 節點</span>
+            </div>
+          </div>
+          <div class="km-toolbar-row" id="kmLegendBar"></div>
+        </div>
+
+        <div class="km-shell">
+          <div class="km-canvas-wrap" id="kmCanvasWrap">
+            <div class="km-zoom-hint">拖曳節點移位 ｜ 拖曳空白平移 ｜ 雙擊聚焦</div>
+            <svg id="kmSvg" viewBox="0 0 1100 680" width="100%" height="100%">
+              <g id="kmViewport"></g>
+            </svg>
+            <div class="km-float-controls">
+              <button class="btn btn-sm" onclick="zoomMap(1.18)">＋</button>
+              <button class="btn btn-sm" onclick="zoomMap(0.85)">－</button>
+              <button class="btn btn-sm" onclick="resetMapView()">1:1</button>
+              <span id="kmZoomPct" style="font-size:11.5px; color:var(--muted); align-self:center; padding:0 3px;">100%</span>
+            </div>
+          </div>
+          <aside class="km-inspector" id="kmInspector"></aside>
+        </div>
+      </section>
+
+      <!-- 6. Portfolio 與備份匯出 -->
+      <section id="screen-export" class="screen">
+        <div class="page-head">
+          <div>
+            <h1>Portfolio 與資料備份匯出</h1>
+            <p class="sub">所有資料屬於你自己。手機與電腦靠 OneDrive `.json` 檔案同步，Portfolio 匯出自動去姓氏轉為個案 A–J。</p>
+          </div>
+        </div>
+
+        <div class="card" style="border-left: 4px solid var(--green);">
+          <div class="label"><span>OneDrive 主檔案備份與跨裝置還原（手機 ↔ 電腦同步橋樑）</span><span class="chip green">純淨安全空殼</span></div>
+          <p style="font-size:13.5px; color:var(--muted); margin-bottom:12px;">
+            備份檔只儲存你的教學資料本身（不含網頁程式）。請由此匯入你 OneDrive 的 <code>.json</code> 檔案，用完再儲存新備份回 OneDrive。
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-primary" onclick="openBackupPreview()">👁️ 預覽並儲存完整備份 (.json)</button>
+            <label class="btn" style="display:inline-block; margin:0;">
+              📂 從備份檔還原 (.json)
+              <input type="file" accept=".json,application/json,text/plain" style="display:none;" onchange="previewRestoreFromJSON(this)" />
+            </label>
+            <button class="btn btn-sm" style="color:var(--red);" onclick="resetDefaultData()">🗑️ 清空本機資料回復空殼</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="label">
+            <span>🎓 PGDE 面試／分享會 Portfolio 即時預覽</span>
+            <button class="btn btn-sm" onclick="openExportPreview('portfolio')">👁️ 預覽 / 儲存 Portfolio</button>
+          </div>
+          <div id="portfolioDeck"></div>
+        </div>
+
+        <div class="card">
+          <div class="label">其他常用匯出包（支援直接螢幕預覽、複製貼入 Notion／Word，或存檔）</div>
+          <div class="grid-3">
+            <button class="btn" onclick="openExportPreview('notion')">📝 預覽／匯出 Notion 知識包</button>
+            <button class="btn" onclick="openExportPreview('strategies')">🧰 預覽／匯出策略卡手冊</button>
+            <button class="btn" onclick="openExportPreview('principles')">⚖️ 預覽／匯出教學原則法典</button>
+            <button class="btn" onclick="openExportPreview('students')">👧 預覽／匯出學生觀察報告</button>
+            <button class="btn" onclick="openExportPreview('snapshot')">📊 預覽／匯出本月快照月報</button>
+            <button class="btn" onclick="openExportPreview('graph')">🕸️ 預覽／匯出純圖譜結構</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- UNIFIED PREVIEW MODAL -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="modal">
+      <div class="label">
+        <span id="modalTitle" style="font-size:14.5px; color:var(--text);">內容預覽</span>
+        <button class="btn btn-sm" onclick="closePreviewModal()">✕ 關閉</button>
+      </div>
+      <div class="summary-strip" id="modalSummary"></div>
+      <textarea class="preview-textarea" id="modalTextarea" readonly></textarea>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px;" id="modalActions"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. PURE BLANK SHELL (ZERO STUDENT DATA, ZERO EXAM SCORES, ZERO PERSONAL NOTES)
+    // =========================================================================
+    const DEFAULT_STORE = {
+      schema_version: "2.1",
+      lastBackup: "尚未匯出",
+      topics: [
+        { id: "t-reorg", title: "重組句子", stage: "句", keywords: ["重組", "排句", "句序", "詞性", "斬詞", "字卡", "連接詞"] },
+        { id: "t-write", title: "實用文與寫作轉化", stage: "篇", keywords: ["實用文", "邀請卡", "作文", "寫作", "工作紙", "轉化", "短文", "彩虹表", "橫線"] },
+        { id: "t-dict", title: "默書與識字", stage: "字", keywords: ["默書", "部首", "部件", "高危字", "故事圖", "同形字", "文言"] },
+        { id: "t-pic", title: "說話與分組互動", stage: "篇", keywords: ["看圖", "說故事", "說話", "分組", "1號", "2號", "標點", "清枱"] },
+        { id: "t-order", title: "課室紅線與 SEN 支援", stage: "秩序", keywords: ["秩序", "紅線", "黃線", "隔離", "SEN", "後果"] }
+      ],
+      reflections: [],
+      principles: [],
+      philosophies: [],
+      strategies: [],
+      difficulties: [],
+      students: [],
+      questions: [],
+      edges: []
+    };
+
+    const DB_NAME = "ReflectOS_v2_LocalDB_Safe";
+    const STORE_NAME = "kv";
+    const LS_KEY = "ReflectOS_v2_SafeMirror_v21";
+    let store = null;
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadStore() {
+      try {
+        const idb = await openIDB();
+        const saved = await new Promise((res, rej) => {
+          const tx = idb.transaction(STORE_NAME, "readonly");
+          const getReq = tx.objectStore(STORE_NAME).get("master");
+          getReq.onsuccess = () => res(getReq.result);
+          getReq.onerror = () => rej(getReq.error);
+        });
+        if (saved && saved.schema_version) {
+          store = saved;
+          document.getElementById("storageBadge").textContent = "💾 本機資料庫已載入";
+        } else {
+          const ls = localStorage.getItem(LS_KEY);
+          store = ls ? JSON.parse(ls) : structuredClone(DEFAULT_STORE);
+          await saveStore();
+        }
+      } catch (e) {
+        const ls = localStorage.getItem(LS_KEY);
+        store = ls ? JSON.parse(ls) : structuredClone(DEFAULT_STORE);
+        document.getElementById("storageBadge").textContent = "💾 本地安全儲存模式";
+      }
+      renderAll();
+    }
+
+    async function saveStore() {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) {}
+      try {
+        const idb = await openIDB();
+        await new Promise((res, rej) => {
+          const tx = idb.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(store, "master");
+          tx.oncomplete = () => res();
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch (e) {}
+    }
+
+    let anonMode = false;
+    let activePrepTopic = "重組句子";
+    let activePrepQuery = "";
+    let pendingParsed = null;
+    let pendingRestoreObj = null;
+    let layer2Mode = "graph";
+    let currentSlide = 0;
+
+    function mask(txt, forceAnon = false) {
+      if ((!anonMode && !forceAnon) || !txt) return txt;
+      let out = txt;
+      (store.students || []).forEach(s => {
+        const codeOnly = s.real.match(/\(([^)]+)\)/)?.[1];
+        const spaced = s.real.replace("(", " (");
+        out = out.split(s.real).join(s.alias).split(spaced).join(s.alias);
+        if (codeOnly) out = out.split(codeOnly).join(s.alias);
+      });
+      return out;
+    }
+
+    function toggleAnon() {
+      anonMode = !anonMode;
+      const b = document.getElementById("anonToggleBtn");
+      b.textContent = anonMode ? "🛡️ 對外匿名：開（個案代號）" : "🛡️ 對外匿名：關";
+      b.className = anonMode ? "btn btn-sm btn-primary" : "btn btn-sm";
+      renderAll();
+      toast(anonMode ? "已遮罩姓氏與班號為匿名個案代號" : "已恢復顯示代號");
+    }
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function go(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById("screen-" + id).classList.add("active");
+      document.querySelectorAll(".nav-btn, .m-nav-btn").forEach(n => {
+        n.classList.toggle("active", n.dataset.screen === id);
+      });
+      document.querySelector(".workspace").scrollTop = 0;
+      renderAll();
+    }
+
+    function quickPrepSearch(val) {
+      const q = val.trim();
+      if (!q) return;
+      const foundTopic = store.topics.find(t => t.title.includes(q) || t.keywords.some(k => q.includes(k)));
+      if (foundTopic) activePrepTopic = foundTopic.title;
+      document.getElementById("prepFilterInput").value = q;
+      go("prep");
+      renderPrepPage(q);
+    }
+
+    function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+    // =========================================================================
+    // PREP SHEET
+    // =========================================================================
+    function getPrepItems(topicTitle, customQuery = "") {
+      const q = (customQuery || "").replace(/\s+\(/g, "(").toLowerCase();
+      const matchTopic = t => t === topicTitle || (q && t.toLowerCase().includes(q));
+      const diffs = (store.difficulties || []).filter(d => matchTopic(d.topic) || (q && (d.title + d.note).toLowerCase().includes(q)));
+      const strats = (store.strategies || []).filter(s => matchTopic(s.topic) || (q && (s.title + s.steps + s.aid).toLowerCase().includes(q)));
+      const prins = (store.principles || []).filter(p =>
+        p.title.includes(topicTitle.slice(0,2)) ||
+        (p.boundary || "").includes(topicTitle.slice(0,2)) ||
+        (topicTitle === "實用文與寫作轉化" && (p.id === "P-01" || p.id === "P-02")) ||
+        (topicTitle === "重組句子" && p.id === "P-03") ||
+        (topicTitle === "默書與識字" && (p.id === "P-01" || p.id === "P-03")) ||
+        ((topicTitle === "課室紅線與 SEN 支援" || topicTitle === "說話與分組互動") && p.id === "P-04")
+      );
+      const studs = (store.students || []).filter(st => (st.topics || []).includes(topicTitle) || (q && (st.real + st.alias + st.note + (st.isolate||"")).toLowerCase().includes(q)));
+      return { diffs, strats, prins, studs };
+    }
+
+    function buildPrepSheetHTML(topicTitle, customQuery = "") {
+      activePrepQuery = customQuery;
+      const { diffs, strats, prins, studs } = getPrepItems(topicTitle, customQuery);
+      return `
+        <div class="card" style="margin-bottom:0;">
+          <div class="label">
+            <span style="font-size:14px; color:var(--accent);">📖 備課主題：${topicTitle}${customQuery && customQuery !== topicTitle ? '（篩選：' + customQuery + '）' : ''}</span>
+            <button class="btn btn-primary btn-sm" onclick="copyPrepToWord('${topicTitle}')">📋 複製全 4 格（貼回 Word）</button>
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="prep-box" style="border-left:4px solid var(--red);">
+              <h3>⚠️ 1. 過往學生卡關位（避坑提醒）</h3>
+              <ul>${diffs.length ? diffs.map(d => `<li><strong>${mask(d.title)}</strong>：${mask(d.note)}</li>`).join("") : '<li>暫無紀錄（匯入資料後自動出現）</li>'}</ul>
+            </div>
+            <div class="prep-box" style="border-left:4px solid var(--green);">
+              <h3>🧰 2. 經實證有效策略與教具</h3>
+              <ul>${strats.length ? strats.map(s => `<li><strong>${mask(s.title)}</strong>（教具：${s.aid}）<br/><span style="color:var(--muted); font-size:12.5px;">步驟：${mask(s.steps)}</span></li>`).join("") : '<li>暫無策略，可於本週試後匯入</li>'}</ul>
+            </div>
+            <div class="prep-box" style="border-left:4px solid var(--amber);">
+              <h3>🛑 3. 原則與適用邊界（小心失效）</h3>
+              <ul>
+                ${strats.map(s => `<li><strong>注意：</strong>${mask(s.caution)}</li>`).join("")}
+                ${prins.map(p => `<li><strong>${p.id} 邊界：</strong>${mask(p.boundary)}</li>`).join("")}
+                ${!strats.length && !prins.length ? '<li>暫無邊界提醒</li>' : ''}
+              </ul>
+            </div>
+            <div class="prep-box" style="border-left:4px solid var(--purple);">
+              <h3>👧 4. 本班重點學生與隔離提醒</h3>
+              <ul>${studs.length ? studs.map(st => `<li><strong>${anonMode ? st.alias : st.real}</strong>${st.tier ? '（'+st.tier+'）' : ''}：${mask(st.note)}</li>`).join("") : '<li>暫無個別學生紀錄</li>'}</ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else { fallbackCopy(text); }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function copyPrepToWord(topic = activePrepTopic) {
+      const { diffs, strats, prins, studs } = getPrepItems(topic, activePrepQuery);
+      const text = [
+        `【${topic} 備課重點提取】`,
+        `一、過往學生卡關避坑：\n` + (diffs.length ? diffs.map(d => `- ${mask(d.title)}：${mask(d.note)}`).join("\n") : "- 暫無"),
+        `二、經實證有效策略與教具：\n` + (strats.length ? strats.map(s => `- ${mask(s.title)}（教具：${s.aid}）：${mask(s.steps)}`).join("\n") : "- 暫無"),
+        `三、原則與適用邊界（小心失效）：\n` + ([
+          ...strats.map(s => `- 注意：${mask(s.caution)}`),
+          ...prins.map(p => `- ${p.id} 邊界：${mask(p.boundary)}`)
+        ].join("\n") || "- 暫無"),
+        `四、本班重點學生提醒：\n` + (studs.length ? studs.map(st => `- ${anonMode ? st.alias : st.real}：${mask(st.note)}`).join("\n") : "- 暫無")
+      ].join("\n\n");
+      copyTextSafe(text);
+      toast(`已複製「${topic}」完整 4 格備課重點！`);
+    }
+
+    // =========================================================================
+    // IMPORT LAYER
+    // =========================================================================
+    function copyExternalPrompt() {
+      const p = `請整理成 ReflectOS 匯入格式。\n\n要求：\n- 不要寫文章、不要寫摘要、不要美化文字、不要加入 AI 建議\n- 只抽取事實，盡量保留原句；學生代號統一保留「姓(班別-學號)」\n- 若某項內容未有提及，請直接省略該行（不要寫「無」）\n- 如有超過一篇反思，篇與篇之間請用 === 分隔\n- 使用 Markdown 輸出：\n\n- 課題：\n- 教學策略：\n- 教具：\n- 學生困難：\n- 個別學生：\n- SEN支援：\n- 原則支持：\n- 原則挑戰：\n- 新問題：\n- 待驗證假設：\n\n以下為原始反思：`;
+      copyTextSafe(p);
+      toast("已複製推薦提問句，可貼去 ChatGPT / Gemini！");
+    }
+
+    function loadImportSample(kind) {
+      const box = document.getElementById("batchInput");
+      if (kind === "prose") {
+        box.value = `- 課題：重組句子\n- 教學策略：先用四詞短卡配因果條練習\n- 教具：純詞卡、因果邏輯條\n- 個別學生：學生(3A-01) 用短卡成功拼出句子\n- 原則支持：P-03\n- 新問題：何時可以由短卡轉入純紙筆重組？`;
+      } else {
+        box.value = `# 課題\n說話與分組互動\n# 教學策略\n清走私人文具＋坐定定零走動分組\n# 教具\n角色提示卡\n# 支持的原則\nP-04`;
+      }
+    }
+
+    function detectTopic(text) {
+      for (const t of store.topics) {
+        if (text.includes(t.title) || t.keywords.some(k => text.includes(k))) return t.title;
+      }
+      return "課室紅線與 SEN 支援";
+    }
+
+    function matchPrincipleId(txt) {
+      const m = txt.match(/P-0?\d+/i);
+      if (m) {
+        const norm = m[0].toUpperCase().replace(/^P-(\d)$/, "P-0$1");
+        if (store.principles.some(p => p.id === norm)) return norm;
+      }
+      if (txt.includes("撤") || txt.includes("鷹架")) return "P-01";
+      if (txt.includes("實用文") || txt.includes("轉化") || txt.includes("作文")) return "P-02";
+      if (txt.includes("重組") || txt.includes("故事") || txt.includes("詞卡")) return "P-03";
+      if (txt.includes("紅線") || txt.includes("黃線") || txt.includes("隔開")) return "P-04";
+      return null;
+    }
+
+    function extractMentionedStudents(text) {
+      const normText = text.replace(/([一-龥])\s+\((\d[A-Z]-\d{2})\)/gi, "$1($2)");
+      const found = new Set();
+      (store.students || []).forEach(s => {
+        const codeOnly = s.real.match(/\(([^)]+)\)/)?.[1];
+        if (normText.includes(s.real) || (codeOnly && normText.includes(codeOnly))) found.add(s.real);
+      });
+      const newHits = normText.match(/[一-龥]\(\d[A-Z]-\d{2}\)/gi) || [];
+      newHits.forEach(c => found.add(c.toUpperCase()));
+      return [...found];
+    }
+
+    function parseBatchChunks(rawInput) {
+      const chunks = rawInput.split(/\n===\n|\n---\n/).map(c => c.trim()).filter(Boolean);
+      return chunks.map(chunk => {
+        const jsonMatch = chunk.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          try {
+            const obj = JSON.parse(jsonMatch[0]);
+            const topic = obj.topic || detectTopic(chunk);
+            const pId = matchPrincipleId(chunk);
+            return {
+              mode: "JSON 精準解析", date: obj.date || todayStr(), topic,
+              raw: obj.raw || obj.raw_summary || chunk.slice(0, 180),
+              strategies: obj.strategies || obj.entities?.strategies || [],
+              aids: [], difficulties: obj.difficulties || obj.entities?.difficulties || [],
+              questions: obj.questions || obj.entities?.questions?.map(q => q.title || q) || [],
+              mentionedStudents: extractMentionedStudents(chunk),
+              senNotes: [], principleActions: pId ? [{ id: pId, type: "support", note: "" }] : []
+            };
+          } catch (e) {}
+        }
+
+        let topicOverride = null, currentSection = null;
+        const strategies = [], aids = [], difficulties = [], questions = [], senNotes = [], principleActions = [];
+        const lines = chunk.split(/\n/);
+        const isEmptyVal = v => !v || /^(無|沒有|不適用|n\/a|-|—)$/i.test(v.trim());
+
+        const routeValue = (sec, val) => {
+          if (isEmptyVal(val)) return;
+          if (sec === "topic") { topicOverride = detectTopic(val) || val; return; }
+          if (sec === "strategy") { strategies.push({ title: val.slice(0, 32), steps: val, aid: "課堂觀察新增", caution: "持續觀察成效" }); return; }
+          if (sec === "aid") { aids.push(val); return; }
+          if (sec === "difficulty") { difficulties.push({ title: val.slice(0, 32), note: val }); return; }
+          if (sec === "sen") { senNotes.push(val); return; }
+          if (sec === "p_support") { const pid = matchPrincipleId(val) || matchPrincipleId(chunk); if (pid) principleActions.push({ id: pid, type: "support", note: val }); return; }
+          if (sec === "p_challenge") { const pid = matchPrincipleId(val) || matchPrincipleId(chunk); if (pid) principleActions.push({ id: pid, type: "exception", note: val }); return; }
+          if (sec === "question") { questions.push(val); return; }
+        };
+
+        const mapHeaderToSec = h => {
+          if (/課題/.test(h)) return "topic";
+          if (/教學策略|策略|有效做法|學生成功/.test(h)) return "strategy";
+          if (/教具/.test(h)) return "aid";
+          if (/學生困難|困難|難點|卡關/.test(h)) return "difficulty";
+          if (/失效做法|挑戰的原則|原則挑戰/.test(h)) return "p_challenge";
+          if (/支持的原則|原則支持/.test(h)) return "p_support";
+          if (/SEN支援|個別學生|學生觀察/.test(h)) return "sen";
+          if (/待解問題|新問題|待驗證假設|下次嘗試/.test(h)) return "question";
+          return null;
+        };
+
+        lines.forEach(rawLine => {
+          const trimmed = rawLine.trim();
+          if (!trimmed) return;
+          if (/^#{1,4}\s*/.test(trimmed)) { currentSection = mapHeaderToSec(trimmed.replace(/^#{1,4}\s*/, "")); return; }
+          const cleanLine = trimmed.replace(/^[-*•]\s*/, "");
+          const kvMatch = cleanLine.match(/^([^：:]{2,10})[：:]\s*(.+)$/);
+          if (kvMatch) {
+            const sec = mapHeaderToSec(kvMatch[1].trim());
+            if (sec) { routeValue(sec, kvMatch[2].trim()); return; }
+          }
+          if (currentSection) { routeValue(currentSection, cleanLine); return; }
+          if (cleanLine.endsWith("？") || cleanLine.endsWith("?")) questions.push(cleanLine);
+        });
+
+        if (aids.length && strategies.length) strategies[0].aid = aids.join("、");
+        else if (aids.length && !strategies.length) strategies.push({ title: `教具應用：${aids[0]}`, aid: aids.join("、"), steps: chunk.slice(0, 60), caution: "留意學生是否產生依賴" });
+        if (!principleActions.length) { const autoPid = matchPrincipleId(chunk); if (autoPid) principleActions.push({ id: autoPid, type: "support", note: "" }); }
+
+        const topic = topicOverride || detectTopic(chunk);
+        const modeLabel = lines.some(l => l.trim().startsWith("#")) ? "Markdown 標題解析（格式 A）"
+          : lines.some(l => /^[-*•]?\s*[^：:]{2,10}[：:]/.test(l.trim())) ? "標籤清單解析（格式 B）" : "純文字自動語意配對";
+
+        return {
+          mode: modeLabel, date: (chunk.match(/20\d{2}-\d{2}-\d{2}/) || [todayStr()])[0],
+          topic, raw: chunk, strategies, aids, difficulties, questions, senNotes,
+          mentionedStudents: extractMentionedStudents(chunk),
+          principleActions
+        };
+      });
+    }
+
+    function previewBatchImport() {
+      const raw = document.getElementById("batchInput").value.trim();
+      if (!raw) return alert("請先貼上反思或 AI 分析內容。");
+      pendingParsed = parseBatchChunks(raw);
+      document.getElementById("importPreviewBox").style.display = "block";
+      document.getElementById("importPreviewContent").innerHTML = pendingParsed.map((item, i) => `
+        <div style="padding:10px; background:var(--bg); border-radius:8px; margin-bottom:8px; font-size:13px;">
+          <div class="label"><span>第 ${i+1} 篇 · ${item.date} · 課題：${item.topic}</span><span class="chip purple">${item.mode}</span></div>
+          <p style="margin-bottom:6px;">${mask(item.raw.slice(0, 140))}${item.raw.length > 140 ? '…' : ''}</p>
+          <div>
+            ${item.principleActions.map(pa => pa.type === 'exception'
+              ? `<span class="chip red">⚠ 挑戰 ${pa.id}</span>`
+              : `<span class="chip purple">✓ 支持 ${pa.id}</span>`).join("")}
+            ${item.mentionedStudents.map(s => `<span class="chip green">學生：${mask(s)}</span>`).join("")}
+            ${item.strategies.map(s => `<span class="chip green">策略：${s.title}</span>`).join("")}
+            ${item.aids.map(a => `<span class="chip">教具：${a}</span>`).join("")}
+            ${item.difficulties.map(d => `<span class="chip amber">困難：${d.title}</span>`).join("")}
+            ${item.questions.map(q => `<span class="chip amber">問題：${q}</span>`).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function commitParsed(items) {
+      items.forEach((item, idx) => {
+        const pTags = item.principleActions.map(pa => (pa.type === "exception" ? "挑戰 " : "支持 ") + pa.id);
+        store.reflections.unshift({
+          id: "r-" + Date.now() + "-" + idx, date: item.date, topic: item.topic,
+          source: item.mode, raw: item.raw, tags: [item.topic, ...pTags, ...item.mentionedStudents]
+        });
+
+        item.principleActions.forEach(pa => {
+          const pri = store.principles.find(p => p.id === pa.id);
+          if (pri) {
+            if (pa.type === "exception") {
+              pri.exceptions++;
+              const noteText = pa.note ? `（${pa.note}）` : "";
+              pri.history.push(`${item.date} ⚠ 出現例外挑戰${noteText}`);
+              if (pa.note && !pri.boundary.includes(pa.note)) pri.boundary += ` ｜[${item.date} 補充例外] ${pa.note}`;
+            } else {
+              pri.supports++;
+              pri.history.push(`${item.date} ✓ 新增實證支持（${item.topic}）`);
+            }
+          }
+        });
+
+        item.strategies.forEach(st => {
+          if (st.title && !store.strategies.some(x => x.title === st.title)) {
+            store.strategies.unshift({
+              title: st.title, topic: item.topic, stage: "句",
+              aid: st.aid || "課堂觀察教具", steps: st.steps || item.raw.slice(0, 60),
+              caution: st.caution || "留意學生是否獨立完成"
+            });
+            store.edges.push({ from: item.topic, to: st.title, rel: "新增策略" });
+          }
+        });
+
+        item.difficulties.forEach(df => {
+          if (df.title && !store.difficulties.some(x => x.title === df.title)) {
+            store.difficulties.unshift({ topic: item.topic, title: df.title, note: df.note || "" });
+          }
+        });
+
+        item.questions.forEach(q => {
+          if (q && !store.questions.some(x => x.title === q)) store.questions.unshift({ title: q, topic: item.topic });
+        });
+
+        item.mentionedStudents.forEach(name => {
+          let stu = store.students.find(s => s.real === name || s.alias === name);
+          const snippet = item.senNotes[0] || item.raw.slice(0, 50);
+          if (stu) {
+            if (!stu.topics.includes(item.topic)) stu.topics.push(item.topic);
+            stu.note += ` ｜[${item.date}] ${snippet}…`;
+          } else {
+            store.students.push({
+              real: name, alias: "個案 " + String.fromCharCode(65 + store.students.length),
+              tier: "待分層", exam1: "待補充", isolate: "觀察中",
+              topics: [item.topic], note: `[${item.date}] ${snippet}…`
+            });
+          }
+        });
+      });
+
+      await saveStore();
+      kmPositions = {};
+      document.getElementById("batchInput").value = "";
+      document.getElementById("importPreviewBox").style.display = "none";
+      pendingParsed = null;
+      activePrepTopic = items[0]?.topic || activePrepTopic;
+      renderAll();
+      toast(`已成功匯入 ${items.length} 篇並儲存至本機！`);
+    }
+
+    function directBatchImport() {
+      const raw = document.getElementById("batchInput").value.trim();
+      if (!raw) return alert("請先貼上反思或 AI 分析內容。");
+      commitParsed(parseBatchChunks(raw));
+    }
+
+    function confirmPreviewImport() { if (pendingParsed) commitParsed(pendingParsed); }
+
+    async function editPrincipleBoundary(pid) {
+      const p = store.principles.find(x => x.id === pid);
+      if (!p) return;
+      const next = prompt(`修訂 ${pid} 的適用邊界：`, p.boundary);
+      if (next !== null && next.trim()) {
+        p.boundary = next.trim();
+        p.history.push(`${todayStr()} ✏️ 手動修訂適用邊界`);
+        await saveStore();
+        renderAll();
+        toast(`已更新 ${pid} 適用邊界`);
+      }
+    }
+
+    // =========================================================================
+    // KNOWLEDGE MAP
+    // =========================================================================
+    const KM_META = {
+      topic:      { label: "Topic（課題）",     color: "#2563eb", fill: "#dbeafe", r: 34 },
+      principle:  { label: "Principle（原則）", color: "#7c3aed", fill: "#ede9fe", r: 22 },
+      strategy:   { label: "Strategy（策略）",  color: "#059669", fill: "#d1fae5", r: 19 },
+      student:    { label: "Student（學生）",   color: "#db2777", fill: "#fce7f3", r: 19 },
+      difficulty: { label: "Difficulty（困難）",color: "#d97706", fill: "#fef3c7", r: 17 },
+      question:   { label: "Question（問題）",  color: "#dc2626", fill: "#fee2e2", r: 17 },
+      reflection: { label: "Reflection（反思）",color: "#475569", fill: "#e2e8f0", r: 15 }
+    };
+
+    let kmEnabledTypes = { topic: true, principle: true, strategy: true, student: true, difficulty: true, question: true, reflection: true };
+    let kmPositions = {};
+    let kmPanX = 0, kmPanY = 0, kmZoom = 1;
+    let kmSelectedId = "topic:重組句子";
+    let kmFocusOnly = false;
+    let kmSearchQuery = "";
+    let kmExternalGraph = null;
+    let kmDrag = { active: false, nodeId: null, isPan: false, startX: 0, startY: 0, origX: 0, origY: 0, moved: 0 };
+
+    function buildKnowledgeMapData() {
+      const src = kmExternalGraph || store;
+      const nodes = [], edges = [], nodeMap = {};
+      const addNode = (id, type, title, payload) => {
+        if (nodeMap[id]) return nodeMap[id];
+        const n = { id, type, title, payload };
+        nodes.push(n); nodeMap[id] = n; return n;
+      };
+      const addEdge = (from, to, rel) => {
+        if (!nodeMap[from] || !nodeMap[to] || from === to) return;
+        if (edges.some(e => (e.from === from && e.to === to) || (e.from === to && e.to === from))) return;
+        edges.push({ from, to, rel });
+      };
+
+      (src.topics || []).forEach(t => addNode("topic:" + t.title, "topic", t.title, t));
+      (src.principles || []).forEach(p => addNode("pri:" + p.id, "principle", `${p.id} ${p.title.slice(0, 13)}…`, p));
+      (src.strategies || []).forEach(s => addNode("str:" + s.title, "strategy", s.title, s));
+      (src.students || []).forEach(st => addNode("stu:" + st.real, "student", st.real, st));
+      (src.difficulties || []).forEach(d => addNode("dif:" + d.title, "difficulty", d.title, d));
+      (src.questions || []).forEach(q => addNode("que:" + q.title, "question", q.title.slice(0, 15) + "…", q));
+      (src.reflections || []).forEach(r => addNode("ref:" + r.id, "reflection", `${r.date} ${r.topic}`, r));
+
+      const findNodeIdByTitle = txt => {
+        const hit = nodes.find(n => n.title === txt || n.payload?.title === txt || (n.payload?.id && txt.startsWith(n.payload.id)));
+        return hit ? hit.id : null;
+      };
+
+      (src.edges || []).forEach(e => {
+        const idA = findNodeIdByTitle(e.from), idB = findNodeIdByTitle(e.to);
+        if (idA && idB) addEdge(idA, idB, e.rel);
+      });
+      (src.strategies || []).forEach(s => { if (s.topic) addEdge("topic:" + s.topic, "str:" + s.title, "有效策略"); });
+      (src.difficulties || []).forEach(d => { if (d.topic) addEdge("topic:" + d.topic, "dif:" + d.title, "常見困難"); });
+      (src.questions || []).forEach(q => { if (q.topic) addEdge("topic:" + q.topic, "que:" + q.title, "研究問題"); });
+
+      (src.students || []).forEach(st => {
+        (st.topics || []).forEach(tp => addEdge("topic:" + tp, "stu:" + st.real, "關注學生"));
+        (src.strategies || []).forEach(s => {
+          if (s.topic && (st.topics || []).includes(s.topic) && (st.note.includes(s.title.slice(0,3)) || st.note.includes(s.aid.slice(0,3)) || s.steps.includes(st.real))) {
+            addEdge("stu:" + st.real, "str:" + s.title, "關聯策略");
+          }
+        });
+      });
+
+      (src.principles || []).forEach(p => {
+        (src.topics || []).forEach(t => {
+          const hitText = p.title + (p.boundary||"") + (p.history || []).join("");
+          if (hitText.includes(t.title.slice(0,2)) || t.keywords.some(k => hitText.includes(k))) addEdge("pri:" + p.id, "topic:" + t.title, "支持原則");
+        });
+      });
+
+      (src.reflections || []).forEach(r => {
+        if (r.topic) addEdge("ref:" + r.id, "topic:" + r.topic, "課堂實錄");
+        (src.students || []).forEach(st => {
+          const codeOnly = st.real.match(/\(([^)]+)\)/)?.[1];
+          if (r.raw.includes(st.real) || (codeOnly && r.raw.includes(codeOnly)) || (r.tags || []).includes(st.real)) {
+            addEdge("ref:" + r.id, "stu:" + st.real, "記錄觀察");
+          }
+        });
+        (src.principles || []).forEach(p => {
+          if ((r.tags || []).some(tg => tg.includes(p.id)) || r.raw.includes(p.id)) {
+            addEdge("ref:" + r.id, "pri:" + p.id, (r.tags || []).some(tg => tg.includes("挑戰")) ? "例外案例" : "支持案例");
+          }
+        });
+        (src.strategies || []).forEach(s => {
+          if ((r.tags || []).some(tg => s.title.includes(tg.slice(0,3))) || r.raw.includes(s.title.slice(0,3))) addEdge("ref:" + r.id, "str:" + s.title, "實踐策略");
+        });
+      });
+
+      return { nodes, edges };
+    }
+
+    function initMapLayout(nodes, edges, forceReset = false) {
+      const W = 1100, H = 680, cx = W / 2, cy = H / 2;
+      const topics = nodes.filter(n => n.type === "topic");
+      if (forceReset) kmPositions = {};
+
+      topics.forEach((t, i) => {
+        if (!kmPositions[t.id]) {
+          const ang = (2 * Math.PI * i) / (topics.length || 1) - Math.PI / 2;
+          kmPositions[t.id] = { x: cx + 225 * Math.cos(ang), y: cy + 145 * Math.sin(ang) };
+        }
+      });
+
+      const sectorCounts = {};
+      nodes.filter(n => n.type !== "topic").forEach(n => {
+        if (kmPositions[n.id]) return;
+        const link = edges.find(e => (e.from === n.id && e.to.startsWith("topic:")) || (e.to === n.id && e.from.startsWith("topic:")));
+        const anchorId = link ? (link.from.startsWith("topic:") ? link.from : link.to) : topics[0]?.id;
+        const anchor = kmPositions[anchorId] || { x: cx, y: cy };
+        const dirAngle = Math.atan2(anchor.y - cy, anchor.x - cx);
+        sectorCounts[anchorId] = (sectorCounts[anchorId] || 0) + 1;
+        const k = sectorCounts[anchorId];
+        const spread = dirAngle + ((k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * 0.42);
+        const dist = n.type === "reflection" ? 168 : n.type === "principle" ? 140 : 112;
+        kmPositions[n.id] = {
+          x: Math.max(70, Math.min(W - 70, anchor.x + dist * Math.cos(spread))),
+          y: Math.max(55, Math.min(H - 55, anchor.y + dist * Math.sin(spread)))
+        };
+      });
+
+      for (let iter = 0; iter < 35; iter++) {
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const p1 = kmPositions[nodes[i].id], p2 = kmPositions[nodes[j].id];
+            const dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy) || 1;
+            const minD = (nodes[i].type === "topic" || nodes[j].type === "topic") ? 95 : 68;
+            if (d < minD) {
+              const push = (minD - d) * 0.35, ux = dx / d, uy = dy / d;
+              if (nodes[i].type !== "topic") { p1.x -= ux * push; p1.y -= uy * push; }
+              if (nodes[j].type !== "topic") { p2.x += ux * push; p2.y += uy * push; }
+            }
+          }
+        }
+      }
+    }
+
+    function toggleKmType(t) { kmEnabledTypes[t] = !kmEnabledTypes[t]; renderKnowledgeMap(); }
+
+    function toggleMapFocusOnly() {
+      kmFocusOnly = !kmFocusOnly;
+      const b = document.getElementById("kmFocusToggleBtn");
+      b.textContent = kmFocusOnly ? "🎯 僅顯示關聯子網：開" : "🎯 僅顯示關聯子網：關";
+      b.className = kmFocusOnly ? "btn btn-sm btn-primary" : "btn btn-sm";
+      renderKnowledgeMap();
+    }
+
+    function searchMapNode(val) {
+      kmSearchQuery = val.trim().toLowerCase();
+      if (kmSearchQuery) {
+        const { nodes } = buildKnowledgeMapData();
+        const hit = nodes.find(n => mask(n.title).toLowerCase().includes(kmSearchQuery) || JSON.stringify(n.payload).toLowerCase().includes(kmSearchQuery));
+        if (hit) kmSelectedId = hit.id;
+      }
+      renderKnowledgeMap();
+    }
+
+    function selectMapNode(id, centerOnIt = false) {
+      kmSelectedId = id;
+      if (centerOnIt && kmPositions[id]) {
+        const p = kmPositions[id];
+        kmZoom = Math.max(kmZoom, 1.25);
+        kmPanX = 550 - p.x * kmZoom;
+        kmPanY = 340 - p.y * kmZoom;
+      }
+      renderKnowledgeMap();
+    }
+
+    function zoomMap(factor) {
+      const next = Math.max(0.45, Math.min(2.6, kmZoom * factor));
+      const ratio = next / kmZoom;
+      kmPanX = 550 - (550 - kmPanX) * ratio;
+      kmPanY = 340 - (340 - kmPanY) * ratio;
+      kmZoom = next;
+      applyMapTransform();
+    }
+
+    function resetMapView() { kmPanX = 0; kmPanY = 0; kmZoom = 1; applyMapTransform(); }
+
+    function resetMapLayout() {
+      const { nodes, edges } = buildKnowledgeMapData();
+      initMapLayout(nodes, edges, true);
+      resetMapView();
+      renderKnowledgeMap();
+      toast("已重新整理知識地圖位置");
+    }
+
+    function applyMapTransform() {
+      const vp = document.getElementById("kmViewport");
+      if (vp) vp.setAttribute("transform", `translate(${kmPanX}, ${kmPanY}) scale(${kmZoom})`);
+      const zEl = document.getElementById("kmZoomPct");
+      if (zEl) zEl.textContent = Math.round(kmZoom * 100) + "%";
+    }
+
+    function loadExternalGraphJSON(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.topics && !parsed.edges) throw new Error("無效圖譜檔");
+          kmExternalGraph = {
+            topics: parsed.topics || store.topics, principles: parsed.principles || store.principles,
+            strategies: parsed.strategies || store.strategies, difficulties: parsed.difficulties || store.difficulties,
+            students: parsed.students || store.students, questions: parsed.questions || store.questions,
+            reflections: parsed.reflections || store.reflections, edges: parsed.edges || []
+          };
+          kmPositions = {};
+          document.getElementById("btnUseLiveStore").style.display = "inline-block";
+          renderKnowledgeMap();
+          toast(`已載入外部圖譜：${file.name}`);
+        } catch (e) { alert("請選擇有效的 Graph_Data.json 或 ReflectOS 備份檔。"); }
+        input.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToLiveGraph() {
+      kmExternalGraph = null; kmPositions = {};
+      document.getElementById("btnUseLiveStore").style.display = "none";
+      renderKnowledgeMap();
+      toast("已切回即時 ReflectOS 知識庫");
+    }
+
+    function renderKnowledgeMap() {
+      const { nodes, edges } = buildKnowledgeMapData();
+      initMapLayout(nodes, edges, false);
+      if (!nodes.some(n => n.id === kmSelectedId) && nodes[0]) kmSelectedId = nodes[0].id;
+
+      document.getElementById("kmLegendBar").innerHTML = Object.entries(KM_META).map(([type, m]) => `
+        <span class="km-legend-pill ${kmEnabledTypes[type] ? '' : 'off'}" onclick="toggleKmType('${type}')">
+          <span class="km-dot" style="background:${m.color};"></span>${m.label}
+        </span>
+      `).join("");
+
+      const activeNeighbors = new Set([kmSelectedId]);
+      edges.forEach(e => { if (e.from === kmSelectedId) activeNeighbors.add(e.to); if (e.to === kmSelectedId) activeNeighbors.add(e.from); });
+
+      const visNodes = nodes.filter(n => kmEnabledTypes[n.type] && (!kmFocusOnly || activeNeighbors.has(n.id)));
+      const visNodeIds = new Set(visNodes.map(n => n.id));
+      const visEdges = edges.filter(e => visNodeIds.has(e.from) && visNodeIds.has(e.to));
+
+      document.getElementById("kmStatsBadge").textContent = `${visNodes.length} 節點 · ${visEdges.length} 連線`;
+      document.getElementById("navMapCnt").textContent = nodes.length;
+
+      const edgesSVG = visEdges.map(e => {
+        const p1 = kmPositions[e.from], p2 = kmPositions[e.to];
+        const isHot = e.from === kmSelectedId || e.to === kmSelectedId;
+        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        return `
+          <g class="km-edge-group" data-from="${e.from}" data-to="${e.to}">
+            <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}"
+              stroke="${isHot ? '#2563eb' : '#cbd5e1'}" stroke-width="${isHot ? 2.2 : 1.2}"
+              opacity="${kmSelectedId && !isHot ? 0.28 : 0.88}" />
+            ${isHot ? `<rect x="${mx-28}" y="${my-8}" width="56" height="15" rx="4" fill="#fff" opacity="0.92"/><text x="${mx}" y="${my+3}" text-anchor="middle" font-size="9" font-weight="600" fill="#2563eb">${e.rel}</text>` : ''}
+          </g>
+        `;
+      }).join("");
+
+      const nodesSVG = visNodes.map(n => {
+        const p = kmPositions[n.id], m = KM_META[n.type];
+        const isSel = n.id === kmSelectedId, isNeighbor = activeNeighbors.has(n.id);
+        const isSearchHit = kmSearchQuery && mask(n.title).toLowerCase().includes(kmSearchQuery);
+        const dim = kmSelectedId && !isNeighbor && !isSearchHit;
+        const displayTitle = mask(n.title);
+        const label = displayTitle.length > 10 ? displayTitle.slice(0, 10) + "…" : displayTitle;
+        const r = isSel ? m.r + 4 : m.r;
+        return `
+          <g class="km-node" data-id="${n.id}" transform="translate(${p.x}, ${p.y})" opacity="${dim ? 0.25 : 1}"
+             onpointerdown="startNodeDrag(event, '${n.id}')" ondblclick="selectMapNode('${n.id}', true)">
+            ${isSel || isSearchHit ? `<circle r="${r + 6}" fill="none" stroke="${isSearchHit ? '#f59e0b' : m.color}" stroke-width="2.5" stroke-dasharray="${isSearchHit ? '4 3' : 'none'}"/>` : ''}
+            <circle r="${r}" fill="${n.type === 'topic' ? m.color : m.fill}" stroke="${m.color}" stroke-width="${n.type === 'topic' ? 2.5 : 1.8}" />
+            <text y="${n.type === 'topic' ? 4 : r + 13}" text-anchor="middle" font-size="${n.type === 'topic' ? 12 : 10.5}"
+              font-weight="${n.type === 'topic' || isSel ? '700' : '600'}"
+              fill="${n.type === 'topic' ? '#ffffff' : '#1e293b'}">${label}</text>
+          </g>
+        `;
+      }).join("");
+
+      document.getElementById("kmViewport").innerHTML = edgesSVG + nodesSVG;
+      applyMapTransform();
+      renderMapInspector(nodes, edges);
+    }
+
+    function renderMapInspector(nodes, edges) {
+      const box = document.getElementById("kmInspector");
+      const n = nodes.find(x => x.id === kmSelectedId);
+      if (!n) { box.innerHTML = `<p style="color:var(--muted); font-size:13px;">點擊畫布上任何節點（請先還原資料或新增反思）。</p>`; return; }
+
+      const m = KM_META[n.type];
+      const conn = edges.filter(e => e.from === n.id || e.to === n.id).map(e => {
+        const oid = e.from === n.id ? e.to : e.from;
+        const onode = nodes.find(x => x.id === oid);
+        return onode ? { rel: e.rel, node: onode } : null;
+      }).filter(Boolean);
+
+      const byType = t => conn.filter(c => c.node.type === t);
+      const listHtml = (items, emptyTxt = "暫無關聯紀錄") => items.length
+        ? items.map(c => `<div class="km-link-card" onclick="selectMapNode('${c.node.id}', true)">
+            <span class="chip" style="margin:0 4px 0 0; font-size:10.5px;">${c.rel}</span>
+            <strong>${mask(c.node.payload?.title || c.node.title)}</strong>
+          </div>`).join("")
+        : `<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">${emptyTxt}</div>`;
+
+      let detailHTML = "";
+      if (n.type === "topic") {
+        detailHTML = `
+          <div class="km-sec-title"><span>⚠️ 常見困難</span><span>${byType("difficulty").length}</span></div>${listHtml(byType("difficulty"))}
+          <div class="km-sec-title"><span>🧰 有效策略</span><span>${byType("strategy").length}</span></div>${listHtml(byType("strategy"))}
+          <div class="km-sec-title"><span>👧 相關學生</span><span>${byType("student").length}</span></div>${listHtml(byType("student"))}
+          <div class="km-sec-title"><span>⚖️ 支持原則</span><span>${byType("principle").length}</span></div>${listHtml(byType("principle"))}
+          <div class="km-sec-title"><span>❓ 研究問題</span><span>${byType("question").length}</span></div>${listHtml(byType("question"))}
+          <div class="km-sec-title"><span>📝 相關反思</span><span>${byType("reflection").length}</span></div>${listHtml(byType("reflection"))}
+        `;
+      } else if (n.type === "student") {
+        detailHTML = `
+          <div style="background:var(--bg); padding:10px; border-radius:8px; font-size:13px; margin:8px 0;">
+            <div><strong>分層：</strong>${n.payload.tier || ''} ｜ <strong>Exam 1：</strong>${n.payload.exam1 || ''}</div>
+            <div style="color:var(--red); margin:4px 0;"><strong>隔離／留意：</strong>${mask(n.payload.isolate || '')}</div>
+            <div><strong>觀察：</strong>${mask(n.payload.note)}</div>
+          </div>
+          <div class="km-sec-title"><span>📌 相關課題</span><span>${byType("topic").length}</span></div>${listHtml(byType("topic"))}
+          <div class="km-sec-title"><span>🧰 關聯支援策略</span><span>${byType("strategy").length}</span></div>${listHtml(byType("strategy"))}
+          <div class="km-sec-title"><span>📝 相關反思紀錄</span><span>${byType("reflection").length}</span></div>${listHtml(byType("reflection"))}
+        `;
+      } else if (n.type === "principle") {
+        const p = n.payload, refs = byType("reflection");
+        const sups = refs.filter(r => !r.rel.includes("例外")), excs = refs.filter(r => r.rel.includes("例外"));
+        detailHTML = `
+          <div style="background:var(--purple-soft); padding:10px; border-radius:8px; font-size:13px; margin:8px 0;">
+            <strong>原則內容：</strong>${mask(p.title)}
+            <div style="margin-top:6px;"><span class="chip green">支持 ${p.supports}</span><span class="chip red">例外 ${p.exceptions}</span></div>
+            <div style="margin-top:6px; color:var(--amber);"><strong>適用邊界：</strong>${mask(p.boundary)}</div>
+          </div>
+          <div class="km-sec-title"><span>✓ 支持案例</span><span>${sups.length}</span></div>${listHtml(sups, "見下方課題關聯或總支持數")}
+          <div class="km-sec-title"><span>⚠ 例外案例</span><span>${excs.length}</span></div>${listHtml(excs, "暫無標記例外反思")}
+          <div class="km-sec-title"><span>🕒 修訂歷史</span></div>
+          <ul style="padding-left:16px; font-size:12px; color:var(--muted); margin-bottom:8px;">${(p.history || []).map(h => `<li>${mask(h)}</li>`).join("")}</ul>
+          <div class="km-sec-title"><span>📌 相關課題</span></div>${listHtml(byType("topic"))}
+        `;
+      } else {
+        const bodyText = n.payload?.raw || n.payload?.steps || n.payload?.note || n.payload?.title || "";
+        detailHTML = `
+          <div style="background:var(--bg); padding:10px; border-radius:8px; font-size:13px; margin:8px 0;">
+            ${mask(bodyText)}
+            ${n.payload?.aid ? `<div style="margin-top:6px; color:var(--green);"><strong>教具：</strong>${n.payload.aid}</div>` : ''}
+          </div>
+          <div class="km-sec-title"><span>📝 相關反思</span></div>${listHtml(byType("reflection"))}
+          <div class="km-sec-title"><span>🧰 相關策略</span></div>${listHtml(byType("strategy"))}
+          <div class="km-sec-title"><span>⚖️ 相關原則</span></div>${listHtml(byType("principle"))}
+          <div class="km-sec-title"><span>👧 相關學生</span></div>${listHtml(byType("student"))}
+          <div class="km-sec-title"><span>❓ 相關問題</span></div>${listHtml(byType("question"))}
+          <div class="km-sec-title"><span>📌 所屬課題</span></div>${listHtml(byType("topic"))}
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="label">
+          <span class="chip" style="background:${m.fill}; color:${m.color};">${m.label}</span>
+          <button class="btn btn-sm" onclick="kmFocusOnly=true; document.getElementById('kmFocusToggleBtn').textContent='🎯 僅顯示關聯子網：開'; document.getElementById('kmFocusToggleBtn').className='btn btn-sm btn-primary'; renderKnowledgeMap();">🎯 聚焦此節點</button>
+        </div>
+        <div class="title" style="font-size:16px;">${mask(n.payload?.title || n.title)}</div>
+        ${detailHTML}
+      `;
+    }
+
+    function getSvgPoint(evt) {
+      const svg = document.getElementById("kmSvg");
+      const rect = svg.getBoundingClientRect();
+      return { x: (evt.clientX - rect.left) * (1100 / rect.width), y: (evt.clientY - rect.top) * (680 / rect.height) };
+    }
+
+    function startNodeDrag(evt, nodeId) {
+      evt.stopPropagation();
+      const pt = getSvgPoint(evt);
+      kmDrag = { active: true, nodeId, isPan: false, startX: pt.x, startY: pt.y, origX: kmPositions[nodeId].x, origY: kmPositions[nodeId].y, moved: 0 };
+    }
+
+    (function bindMapEvents() {
+      const wrap = document.getElementById("kmCanvasWrap");
+      wrap.addEventListener("pointerdown", evt => {
+        if (evt.target.closest(".km-node") || evt.target.closest(".km-float-controls")) return;
+        const pt = getSvgPoint(evt);
+        kmDrag = { active: true, nodeId: null, isPan: true, startX: pt.x, startY: pt.y, origX: kmPanX, origY: kmPanY, moved: 0 };
+      });
+      window.addEventListener("pointermove", evt => {
+        if (!kmDrag.active) return;
+        const pt = getSvgPoint(evt);
+        const dx = pt.x - kmDrag.startX, dy = pt.y - kmDrag.startY;
+        kmDrag.moved = Math.hypot(dx, dy);
+        if (kmDrag.isPan) { kmPanX = kmDrag.origX + dx; kmPanY = kmDrag.origY + dy; applyMapTransform(); }
+        else if (kmDrag.nodeId) {
+          const nx = kmDrag.origX + dx / kmZoom, ny = kmDrag.origY + dy / kmZoom;
+          kmPositions[kmDrag.nodeId] = { x: nx, y: ny };
+          const g = document.querySelector(`.km-node[data-id="${CSS.escape(kmDrag.nodeId)}"]`);
+          if (g) g.setAttribute("transform", `translate(${nx}, ${ny})`);
+          document.querySelectorAll(`.km-edge-group[data-from="${CSS.escape(kmDrag.nodeId)}"] line`).forEach(l => { l.setAttribute("x1", nx); l.setAttribute("y1", ny); });
+          document.querySelectorAll(`.km-edge-group[data-to="${CSS.escape(kmDrag.nodeId)}"] line`).forEach(l => { l.setAttribute("x2", nx); l.setAttribute("y2", ny); });
+        }
+      });
+      window.addEventListener("pointerup", () => {
+        if (!kmDrag.active) return;
+        const wasClick = kmDrag.nodeId && kmDrag.moved < 6, cid = kmDrag.nodeId, moved = kmDrag.moved;
+        kmDrag.active = false;
+        if (wasClick) selectMapNode(cid, false);
+        else if (cid && moved >= 6) renderKnowledgeMap();
+      });
+      wrap.addEventListener("wheel", evt => { evt.preventDefault(); zoomMap(evt.deltaY < 0 ? 1.1 : 0.9); }, { passive: false });
+    })();
+
+    // =========================================================================
+    // IOS-FRIENDLY DOWNLOAD + SHARE SHEET + BACKUP / EXPORT MODALS
+    // =========================================================================
+    function downloadFile(filename, content, type = "text/plain;charset=utf-8") {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1200);
+    }
+
+    async function shareOrSaveFile(filename, content, type = "text/plain;charset=utf-8") {
+      try {
+        const file = new File([content], filename, { type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          toast("已透過系統分享儲存！");
+          return;
+        }
+      } catch (e) { if (e.name === "AbortError") return; }
+      downloadFile(filename, content, type);
+      toast("已觸發下載：" + filename);
+    }
+
+    function openPreviewModal(title, summaryChipsHTML, bodyText, actionsHTML) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalSummary").innerHTML = summaryChipsHTML;
+      document.getElementById("modalTextarea").value = bodyText;
+      document.getElementById("modalActions").innerHTML = actionsHTML;
+      document.getElementById("previewModal").classList.add("open");
+    }
+
+    function closePreviewModal() { document.getElementById("previewModal").classList.remove("open"); }
+
+    function copyModalText() {
+      copyTextSafe(document.getElementById("modalTextarea").value);
+      toast("已複製全部內容，可直接貼入 Notion / Word！");
+    }
+
+    function openBackupPreview() {
+      const d = todayStr();
+      const jsonStr = JSON.stringify(store, null, 2);
+      const summary = `
+        <span class="chip green">反思：${store.reflections.length} 篇</span>
+        <span class="chip purple">原則：${store.principles.length} 條</span>
+        <span class="chip">策略：${store.strategies.length} 項</span>
+        <span class="chip">學生：${store.students.length} 位</span>
+      `;
+      const actions = `
+        <button class="btn" onclick="copyModalText()">📋 複製 JSON</button>
+        <button class="btn btn-primary" onclick="confirmDownloadBackup('${d}')">💾 儲存 / 分享 .json 備份檔</button>
+      `;
+      openPreviewModal(`備份預覽（ReflectOS_Backup_${d}.json）`, summary, jsonStr, actions);
+    }
+
+    async function confirmDownloadBackup(d) {
+      store.lastBackup = d + "（已備份）";
+      await saveStore();
+      document.getElementById("backupReminder").textContent = "上次備份：" + store.lastBackup;
+      await shareOrSaveFile(`ReflectOS_Backup_${d}.json`, document.getElementById("modalTextarea").value, "application/json;charset=utf-8");
+      closePreviewModal();
+    }
+
+    function previewRestoreFromJSON(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.reflections) || !Array.isArray(parsed.principles)) throw new Error("格式不符");
+          pendingRestoreObj = parsed;
+          const summary = `
+            <span class="chip green">內含反思：${parsed.reflections.length} 篇</span>
+            <span class="chip purple">內含原則：${parsed.principles.length} 條</span>
+            <span class="chip">內含學生：${(parsed.students || []).length} 位</span>
+            <span class="chip red">⚠️ 確認後將載入至本機畫面</span>
+          `;
+          const actions = `
+            <button class="btn" onclick="closePreviewModal()">取消</button>
+            <button class="btn btn-primary" onclick="confirmRestoreBackup()">✓ 確認還原這份備份</button>
+          `;
+          openPreviewModal(`準備還原檔案：${file.name}`, summary, JSON.stringify(parsed, null, 2), actions);
+        } catch (e) { alert("無法讀取此檔案，請確認是 ReflectOS 匯出的 .json 備份檔。"); }
+        input.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    async function confirmRestoreBackup() {
+      if (!pendingRestoreObj) return;
+      store = pendingRestoreObj;
+      pendingRestoreObj = null;
+      kmPositions = {};
+      await saveStore();
+      closePreviewModal();
+      renderAll();
+      toast("已成功從備份檔還原全部知識庫！");
+    }
+
+    function generatePackData(kind) {
+      const d = todayStr();
+      if (kind === "graph") {
+        return {
+          title: `純圖譜結構預覽（Graph_Data_${d}.json）`,
+          fileBase: `Graph_Data_${d}`, ext: "json",
+          text: JSON.stringify({ topics: store.topics, principles: store.principles, strategies: store.strategies, edges: store.edges }, null, 2)
+        };
+      }
+      if (kind === "portfolio") {
+        return {
+          title: `Portfolio 專業簡報報告（自動轉為匿名個案代號）`,
+          fileBase: `Portfolio_Report_${d}`, ext: "md",
+          text: [
+            `# Teaching Portfolio Report（匿名合規版）\n匯出日期：${d}｜累積反思：${store.reflections.length} 篇\n`,
+            `## 一、核心教學理念\n` + (store.philosophies.map(b => `- **${mask(b.title, true)}**：${mask(b.desc, true)}`).join("\n") || "- 暫無"),
+            `## 二、已驗證教學原則\n` + (store.principles.map(p => `- **${p.id} ${mask(p.title, true)}**（支持 ${p.supports} / 例外 ${p.exceptions}）\n  - 適用邊界：${mask(p.boundary, true)}`).join("\n") || "- 暫無"),
+            `## 三、實戰策略（字→詞→句→篇）\n` + (store.strategies.map(s => `- **${mask(s.title, true)}**（${s.stage}）：${mask(s.steps, true)}`).join("\n") || "- 暫無"),
+            `## 四、匿名學生成長與差異支援個案\n` + (store.students.map(st => `- **${st.alias}**（${st.tier || ''}｜${st.exam1 || ''}）：${mask(st.note, true)}`).join("\n") || "- 暫無"),
+            `## 五、下一步行動研究問題\n` + (store.questions.map(q => `- ${mask(q.title, true)}`).join("\n") || "- 暫無")
+          ].join("\n\n")
+        };
+      }
+      if (kind === "notion") {
+        return {
+          title: `Notion 知識包（可直接複製貼入 Notion 頁面）`,
+          fileBase: `Notion_Reflection_Knowledge_${d}`, ext: "md",
+          text: [
+            `# Notion Teaching Knowledge Pack（${d}）`,
+            `## 💡 教學理念\n` + (store.philosophies.map(b => `- **${mask(b.title)}**：${mask(b.desc)}`).join("\n") || "- 暫無"),
+            `## ⚖️ 教學原則\n` + (store.principles.map(p => `- **${p.id} ${mask(p.title)}**｜適用邊界：${mask(p.boundary)}`).join("\n") || "- 暫無"),
+            `## 🧰 教學策略與教具\n` + (store.strategies.map(s => `- **${mask(s.title)}**（${s.topic}｜教具：${s.aid}）：${mask(s.steps)}`).join("\n") || "- 暫無"),
+            `## ❓ 待研教學問題\n` + (store.questions.map(q => `- [${q.topic}] ${mask(q.title)}`).join("\n") || "- 暫無")
+          ].join("\n\n")
+        };
+      }
+      if (kind === "strategies") {
+        return {
+          title: `Strategy Cards 教學策略手冊`,
+          fileBase: `Strategy_Cards_${d}`, ext: "md",
+          text: `# Strategy Cards 教學策略手冊（${d}）\n\n` + (store.strategies.map(s =>
+            `## ${mask(s.title)}\n- **適用課題**：${s.topic}（${s.stage}）\n- **所需教具**：${s.aid}\n- **實施步驟**：${mask(s.steps)}\n- **注意事項／失效邊界**：${mask(s.caution)}\n`
+          ).join("\n") || "暫無策略")
+        };
+      }
+      if (kind === "principles") {
+        return {
+          title: `Teaching Principles 教學原則法典`,
+          fileBase: `Teaching_Principles_${d}`, ext: "md",
+          text: `# Teaching Principles 原則法典（${d}）\n\n` + (store.principles.map(p =>
+            `## ${p.id}｜${mask(p.title)}\n- **支持實證**：${p.supports} 次｜**例外挑戰**：${p.exceptions} 次\n- **適用邊界**：${mask(p.boundary)}\n- **演化歷史**：\n${p.history.map(h => `  - ${mask(h)}`).join("\n")}\n`
+          ).join("\n") || "暫無原則")
+        };
+      }
+      if (kind === "students") {
+        return {
+          title: `Student Insight Report`,
+          fileBase: `Student_Report_${d}`, ext: "md",
+          text: `# Student Insight Report（${d}）\n\n` + (store.students.map(st =>
+            `## ${anonMode ? st.alias : st.real + '（' + st.alias + '）'}\n- **識字分層**：${st.tier || ''}｜**成績**：${st.exam1 || ''}\n- **座位／隔離**：${mask(st.isolate || '')}\n- **關注課題**：${(st.topics || []).join("、")}\n- **觀察與策略紀錄**：${mask(st.note)}\n`
+          ).join("\n") || "暫無學生資料")
+        };
+      }
+      const topP = store.principles.length ? [...store.principles].sort((a,b) => b.exceptions - a.exceptions)[0] : null;
+      return {
+        title: `Knowledge Snapshot 本月快照月報`,
+        fileBase: `Monthly_Snapshot_${d.slice(0,7)}`, ext: "md",
+        text: `# Knowledge Snapshot 月度快照（${d.slice(0,7)}）\n\n- 累積反思總數：${store.reflections.length} 篇\n- 原則數：${store.principles.length} 條｜策略數：${store.strategies.length} 項｜學生數：${store.students.length} 位\n- **本月最高張力原則**：${topP ? `${topP.id}（例外 ${topP.exceptions} 次，邊界：${mask(topP.boundary)}）` : '暫無'}\n- **待研問題**：\n${store.questions.map(q => `  - ${mask(q.title)}`).join("\n") || '  - 暫無'}`
+      };
+    }
+
+    function openExportPreview(kind) {
+      const pack = generatePackData(kind);
+      const summary = `<span class="chip purple">即時生成</span><span class="chip">手機可按「儲存」存入檔案，或「一鍵複製」貼去 Notion／Word</span>`;
+      const actions = `
+        <button class="btn btn-primary" onclick="copyModalText()">📋 一鍵複製全部</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="shareOrSaveFile('${pack.fileBase}.txt', document.getElementById('modalTextarea').value)">💾 儲存 .txt</button>
+          <button class="btn" onclick="shareOrSaveFile('${pack.fileBase}.${pack.ext}', document.getElementById('modalTextarea').value)">⬇ 儲存 .${pack.ext}</button>
+        </div>
+      `;
+      openPreviewModal(pack.title, summary, pack.text, actions);
+    }
+
+    async function resetDefaultData() {
+      if (!confirm("確定清空本機資料並回復成空白安全空殼？請確保你已在 OneDrive 保存好 .json 備份！")) return;
+      store = structuredClone(DEFAULT_STORE);
+      kmPositions = {};
+      await saveStore();
+      renderAll();
+      toast("已清空並回復為安全空殼");
+    }
+
+    // =========================================================================
+    // RENDERING (WITH EMPTY-STATE SAFETY)
+    // =========================================================================
+    function renderHome() {
+      const isEmpty = store.reflections.length === 0 && store.students.length === 0;
+      document.getElementById("emptyRestoreBanner").style.display = isEmpty ? "block" : "none";
+
+      document.getElementById("homeTopicChips").innerHTML = store.topics.map(t =>
+        `<span class="chip clickable ${t.title === activePrepTopic ? 'selected' : ''}" onclick="activePrepTopic='${t.title}'; renderHome();">${t.stage}｜${t.title}</span>`
+      ).join("");
+      document.getElementById("homeQuickPrepPreview").innerHTML = buildPrepSheetHTML(activePrepTopic, "");
+      document.getElementById("homeMonthCount").textContent = `已累積 ${store.reflections.length} 篇反思`;
+
+      const topTension = store.principles.length ? [...store.principles].sort((a,b) => b.exceptions - a.exceptions)[0] : null;
+      document.getElementById("homeSalienceBox").innerHTML = `
+        <div style="padding:10px; background:var(--amber-soft); border-radius:8px; margin-bottom:8px;">
+          <strong>🔥 高張力焦點：</strong>${topTension ? `${topTension.id}（支持 ${topTension.supports}／例外 ${topTension.exceptions}）——「${mask(topTension.boundary)}」` : '尚未匯入教學原則（請先還原 OneDrive 備份或匯入反思）'}
+        </div>
+        <div style="padding:10px; background:var(--bg); border-radius:8px;">
+          <strong>❓ 本週待實驗問題：</strong>${store.questions[0] ? mask(store.questions[0].title) : "暫無待研問題"}
+        </div>
+      `;
+    }
+
+    function renderImportPage() {
+      document.getElementById("navRefCnt").textContent = store.reflections.length;
+      document.getElementById("refCountLabel").textContent = `共 ${store.reflections.length} 篇`;
+      document.getElementById("importedRefList").innerHTML = store.reflections.length
+        ? store.reflections.map(r => `
+            <div style="padding:12px; background:var(--bg); border:1px solid var(--border); border-radius:8px; margin-bottom:8px;">
+              <div class="label"><span>${r.topic} · ${r.date}</span><span class="chip">${r.source}</span></div>
+              <p style="font-size:13.5px; margin-bottom:6px; white-space:pre-line;">${mask(r.raw)}</p>
+              <div>${(r.tags || []).map(t => `<span class="chip purple">${mask(t)}</span>`).join("")}</div>
+            </div>
+          `).join("")
+        : `<p style="font-size:13px; color:var(--muted);">尚未有反思紀錄，可於上方貼入或前往「備份」頁面還原 OneDrive `.json`。</p>`;
+    }
+
+    function renderPrepPage(filterVal = "") {
+      document.getElementById("prepTopicButtons").innerHTML = store.topics.map(t =>
+        `<button class="btn btn-sm ${t.title === activePrepTopic ? 'btn-primary' : ''}" onclick="activePrepTopic='${t.title}'; document.getElementById('prepFilterInput').value=''; renderPrepPage('');">${t.title}</button>`
+      ).join("");
+      document.getElementById("prepSheetArea").innerHTML = buildPrepSheetHTML(activePrepTopic, filterVal);
+    }
+
+    function switchKTab(tab, btn) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.getElementById("ktab-" + tab).classList.add("active");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (tab === "graph") renderLayer2();
+    }
+
+    function setLayer2Mode(m) {
+      layer2Mode = m;
+      document.getElementById("btnSubGraph").className = m === "graph" ? "btn btn-sm btn-primary" : "btn btn-sm";
+      document.getElementById("btnSubMind").className = m === "mindmap" ? "btn btn-sm btn-primary" : "btn btn-sm";
+      renderLayer2();
+    }
+
+    function renderLayer2() {
+      const box = document.getElementById("layer2Container");
+      if (layer2Mode === "mindmap") {
+        box.innerHTML = store.topics.map(t => {
+          const strats = store.strategies.filter(s => s.topic === t.title);
+          const diffs = store.difficulties.filter(d => d.topic === t.title);
+          return `
+            <div style="margin-bottom:10px;">
+              <div class="mm-node" style="font-weight:700; background:var(--accent-soft);" onclick="activePrepTopic='${t.title}'; go('prep')">${t.stage}｜${t.title}（點擊備課）</div>
+              <div class="mm-branch">
+                ${strats.map(s => `<div><div class="mm-node">🧰 ${mask(s.title)} <span style="color:var(--muted);">（${s.aid}）</span></div></div>`).join("")}
+                ${diffs.map(d => `<div><div class="mm-node" style="background:var(--amber-soft);">⚠️ ${mask(d.title)}</div></div>`).join("")}
+              </div>
+            </div>
+          `;
+        }).join("");
+        return;
+      }
+
+      const W = 760, H = 370;
+      const relatedStrats = store.strategies.filter(s => s.topic === activePrepTopic);
+      const relatedDiffs = store.difficulties.filter(d => d.topic === activePrepTopic);
+      const relatedQues = store.questions.filter(q => q.topic === activePrepTopic);
+      const ring = [
+        ...relatedStrats.map(s => ({ label: mask(s.title).slice(0,11), tag: "策略", color: "#059669" })),
+        ...relatedDiffs.map(d => ({ label: mask(d.title).slice(0,11), tag: "困難", color: "#d97706" })),
+        ...relatedQues.map(q => ({ label: mask(q.title).slice(0,11), tag: "問題", color: "#dc2626" }))
+      ];
+      const cx = W/2, cy = H/2;
+      const lines = ring.map((item, i) => {
+        const ang = (2 * Math.PI * i) / (ring.length || 1) - Math.PI / 2;
+        item.x = Math.round(cx + 240 * Math.cos(ang));
+        item.y = Math.round(cy + 130 * Math.sin(ang));
+        return `<line x1="${cx}" y1="${cy}" x2="${item.x}" y2="${item.y}" stroke="#cbd5e1" stroke-width="1.6"/>`;
+      }).join("");
+      const nodes = ring.map(item => `
+        <g>
+          <rect x="${item.x-66}" y="${item.y-18}" width="132" height="36" rx="7" fill="#fff" stroke="${item.color}" stroke-width="1.6"/>
+          <text x="${item.x}" y="${item.y-2}" text-anchor="middle" font-size="9" font-weight="700" fill="${item.color}">${item.tag}</text>
+          <text x="${item.x}" y="${item.y+11}" text-anchor="middle" font-size="11" fill="#1e293b">${item.label}</text>
+        </g>
+      `).join("");
+      box.innerHTML = `
+        <div style="margin-bottom:8px;">
+          ${store.topics.map(t => `<span class="chip clickable ${t.title===activePrepTopic?'selected':''}" onclick="activePrepTopic='${t.title}'; renderLayer2();">${t.title}</span>`).join("")}
+        </div>
+        <div class="graph-box">
+          <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%">
+            ${lines}${nodes}
+            <rect x="${cx-76}" y="${cy-22}" width="152" height="44" rx="9" fill="#2563eb"/>
+            <text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${activePrepTopic}</text>
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderKnowledgeTabs() {
+      document.getElementById("ktab-principles").innerHTML = (store.principles.length
+        ? store.principles.map(p => `
+            <div class="card">
+              <div class="label">
+                <span><strong>${p.id}</strong></span>
+                <span>
+                  <span class="chip green">支持 ${p.supports}</span>
+                  <span class="chip red">例外 ${p.exceptions}</span>
+                  <button class="btn btn-sm" onclick="editPrincipleBoundary('${p.id}')">✏️ 修訂邊界</button>
+                </span>
+              </div>
+              <div class="title">${mask(p.title)}</div>
+              <div style="background:var(--amber-soft); padding:9px 12px; border-radius:8px; font-size:13px; margin:8px 0;">
+                <strong>🛑 適用邊界：</strong>${mask(p.boundary)}
+              </div>
+              <div style="font-size:12px; color:var(--muted);">演化歷史：${mask((p.history || []).join(" → "))}</div>
+            </div>
+          `).join("")
+        : `<div class="card"><p style="font-size:13px; color:var(--muted);">尚未載入教學原則。</p></div>`) +
+        (store.philosophies.length ? `<div class="card"><div class="label">核心教學理念</div>${store.philosophies.map(b => `
+          <div style="padding:10px; background:var(--bg); border-radius:8px; margin-bottom:8px;">
+            <strong>${mask(b.title)}</strong>：${mask(b.desc)}<br/>
+            <span style="font-size:12px; color:var(--amber);">⚡ 實踐張力：${mask(b.tension)}</span>
+          </div>`).join("")}</div>` : "");
+
+      document.getElementById("ktab-strategies").innerHTML = store.strategies.length
+        ? `<div class="grid-2">${store.strategies.map(s => `
+            <div class="card">
+              <div class="label"><span>${s.topic} · ${s.stage}</span><span class="chip green">${s.aid}</span></div>
+              <div class="title">${mask(s.title)}</div>
+              <p style="font-size:13px; margin-bottom:6px;"><strong>步驟：</strong>${mask(s.steps)}</p>
+              <p style="font-size:12.5px; color:var(--amber);"><strong>注意：</strong>${mask(s.caution)}</p>
+            </div>
+          `).join("")}</div>`
+        : `<div class="card"><p style="font-size:13px; color:var(--muted);">尚未載入策略與教具。</p></div>`;
+
+      document.getElementById("ktab-students").innerHTML = store.students.length
+        ? `<div class="grid-2">${store.students.map(st => `
+            <div class="card">
+              <div class="label">
+                <span style="font-size:14px; color:var(--text);">${anonMode ? st.alias : st.real + '（' + st.alias + '）'}</span>
+                <span><span class="chip">${st.tier || ''}</span>${(st.topics || []).map(t=>`<span class="chip">${t}</span>`).join("")}</span>
+              </div>
+              <div style="font-size:12px; color:var(--accent); font-weight:600; margin-bottom:4px;">Exam 1：${st.exam1 || '未錄入'} ｜ 隔離／留意：${mask(st.isolate || '無')}</div>
+              <p style="font-size:13px;">${mask(st.note)}</p>
+            </div>
+          `).join("")}</div>`
+        : `<div class="card"><p style="font-size:13px; color:var(--muted);">尚未載入學生個案（請從 OneDrive 還原 `.json` 備份檔）。</p></div>`;
+
+      renderLayer2();
+    }
+
+    function renderPortfolioDeck() {
+      if (!store.principles.length && !store.students.length) {
+        document.getElementById("portfolioDeck").innerHTML = `<div style="padding:18px; background:var(--bg); border-radius:10px; font-size:13.5px; color:var(--muted);">還原 `.json` 資料或匯入反思後，這裡會自動生成 4 頁匿名 PGDE 面試簡報。</div>`;
+        return;
+      }
+      const slides = [
+        {
+          tag: "SLIDE 1 / 4 · 問題意識",
+          title: "從課堂實證看見真正卡關位置",
+          body: `目前累積 ${store.reflections.length} 篇課堂反思、${store.students.length} 位追蹤個案，聚焦識別「高口語理解但受書寫／句法重組門檻鎖死」之真實學習斷層。`
+        },
+        {
+          tag: "SLIDE 2 / 4 · 雙軸鷹架與策略體系",
+          title: `已沉澱 ${store.strategies.length} 項按「字 → 詞 → 句 → 篇」設計的可操作策略`,
+          body: store.strategies[0] ? `代表做法如「${mask(store.strategies[0].title, true)}」：${mask(store.strategies[0].steps, true)}` : "持續累積具體教學步驟與教具。"
+        },
+        {
+          tag: "SLIDE 3 / 4 · 動態撤架與匿名個案實證",
+          title: "按學生能力分層與環境設計預防衝突",
+          body: store.students.slice(0,2).map(st => `${st.alias}（${st.tier || ''}）：${mask(st.note, true).slice(0, 75)}…`).join(" ｜ ")
+        },
+        {
+          tag: "SLIDE 4 / 4 · 演化中的教學原則與研究方向",
+          title: `已沉澱 ${store.principles.length} 條附帶失效邊界的教學原則`,
+          body: store.questions[0] ? `核心待研問題：${mask(store.questions[0].title, true)}` : "持續於課堂驗證並修訂原則邊界。"
+        }
+      ];
+      const s = slides[currentSlide];
+      document.getElementById("portfolioDeck").innerHTML = `
+        <div style="padding:18px; background:var(--bg); border-radius:10px; border:1px solid var(--border);">
+          <div class="label"><span>${s.tag}</span><span class="chip purple">自動轉為匿名代號</span></div>
+          <h3 style="font-size:17px; margin-bottom:8px;">${s.title}</h3>
+          <p style="font-size:13.5px;">${s.body}</p>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:10px;">
+          <button class="btn btn-sm" onclick="currentSlide=(currentSlide+3)%4; renderPortfolioDeck()">← 上一頁</button>
+          <button class="btn btn-sm btn-primary" onclick="currentSlide=(currentSlide+1)%4; renderPortfolioDeck()">下一頁 →</button>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      if (!store) return;
+      document.getElementById("backupReminder").textContent = "上次備份：" + (store.lastBackup || "尚未匯出");
+      renderHome();
+      renderImportPage();
+      renderPrepPage(document.getElementById("prepFilterInput").value);
+      renderKnowledgeTabs();
+      renderKnowledgeMap();
+      renderPortfolioDeck();
+    }
+
+    loadStore();
+  </script>
+</body>
+</html>
