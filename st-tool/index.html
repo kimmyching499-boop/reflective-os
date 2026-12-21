@@ -226,10 +226,10 @@ details .inner{padding:8px 2px}
   <p>上載學校原檔，呢頁即刻幫你對校曆、對撞堂、出時間表、學生通知條、老師清單同入日曆報告。除咗入日曆要貼返對話畀 Muse，其餘文件工作喺呢頁做晒。</p>
   <div id="jsStatus" data-dynamic>⏳ 載入緊……如果呢行一直唔變綠色，代表而家個預覽唔畀行程式、啲掣會冇反應：請先將呢個 .html 檔存低，再用 Safari／Chrome 開，唔好喺 WhatsApp 預覽入面用。</div>
   <div id="dlFallback" data-dynamic></div>
-  <p class="small"><b>呢頁冇 AI</b>，只係照固定格式同規則讀檔案：讀唔明嘅行會列入「異常清單」，唔會估。PDF／相片讀唔到，請用 Excel／CSV／ICS 原檔。</p>
+  <p class="small"><b>呢頁冇 AI</b>，只係照固定格式同規則讀檔案：讀唔明嘅行會列入「異常清單」，唔會估。課堂／抽離表請直接上載學校 Word（.docx）原檔，唔使轉 Excel／CSV，唔靠相片 OCR。</p>
 
   <div class="steps" aria-label="使用步驟">
-    <div class="step"><span class="num">1</span><b>上載原檔</b><span>直接上載學校原檔：① ST時間表 ② 校曆；③④ 免上載用內置預設</span></div>
+    <div class="step"><span class="num">1</span><b>上載原檔</b><span>直接上載學校原檔：① ST時間表 ② 校曆；③ 上載 Word 合併表／④ 免上載用預設</span></div>
     <div class="step"><span class="num">2</span><b>揀日期範圍</b><span>長清單持續更新，揀今次要做邊幾日</span></div>
     <div class="step"><span class="num">3</span><b>核對顏色格</b><span>綠＝自己帶、橙＝同事代帶，睇異常清單</span></div>
     <div class="step"><span class="num">4</span><b>出文件＋報告</b><span>列印時間表／通知條，複製報告貼返對話入日曆</span></div>
@@ -243,6 +243,23 @@ details .inner{padding:8px 2px}
     <span class="item"><span class="dot yellow"></span>異常／待確認</span>
     <span class="item"><span class="dot blue"></span>提示說明</span>
   </div>
+
+  <section class="card noprint" aria-label="學年同老師設定">
+    <h2>學年／老師設定（下年再用）</h2>
+    <p class="small">學校原檔係 Word 就直接上載③，唔使 Excel／CSV，唔靠相片 OCR。設定只存喺呢部機瀏覽器（學年、老師代號／名），唔含學生資料；換機可用匯出／匯入設定。</p>
+    <div class="row">
+      <label>學年 <select id="setYear">
+        <option>2025/26</option><option selected>2026/27</option><option>2027/28</option><option>2028/29</option>
+      </select></label>
+      <label>老師代號 <select id="setCode">
+        <option value="K" selected>K（黃色）</option><option value="R">R（粉紅）</option><option value="S">S（綠色）</option>
+      </select></label>
+      <label>老師名 <input id="setName" value="Kimmy" size="10"></label>
+      <button type="button" id="exportSettingsBtn">匯出設定</button>
+      <label>匯入設定 <input type="file" id="importSettingsFile" accept=".json,application/json"></label>
+    </div>
+    <div id="presetWarning" class="status warn" data-dynamic></div>
+  </section>
 
   <div class="privacy">
     <h3>私隱說明（點解可以放心上載）</h3>
@@ -480,6 +497,35 @@ var DEFAULT_PULLOUT = [
   {title:"K 1B、1C、2D中功（星期四抽離）",date:null,weekday:4,dayLabel:null,startTime:"14:15",endTime:"14:50",kind:"pullout"}
 ];
 
+var PRESET_YEAR="2026/27";
+var settings={schoolYear:PRESET_YEAR,teacherCode:"K",teacherName:"Kimmy"};
+function presetExpired(){
+  return settings.schoolYear!==PRESET_YEAR||new Date()>new Date("2027-08-31T23:59:59+08:00");
+}
+function updatePresetWarning(){
+  var el=typeof document!=="undefined"&&document.getElementById("presetWarning");
+  if(!el)return;
+  el.textContent=presetExpired()?
+    "⚠ 內置預設係 "+PRESET_YEAR+" 學年，而家揀咗 "+settings.schoolYear+"：預設已過期／唔啱學年，唔好靠預設，請上載新學年 Word 合併表。":
+    "內置預設係 "+PRESET_YEAR+" 學年（"+settings.teacherCode+"／"+settings.teacherName+"）；新學年請改上面學年並上載新 Word 表。";
+}
+function saveSettings(){
+  try{localStorage.setItem("st-tool-settings-v1",JSON.stringify(settings));}catch(e){}
+  updatePresetWarning();
+}
+function loadSettings(){
+  try{
+    var raw=localStorage.getItem("st-tool-settings-v1");
+    if(raw){var o=JSON.parse(raw);
+      if(o.schoolYear)settings.schoolYear=o.schoolYear;
+      if(o.teacherCode)settings.teacherCode=o.teacherCode;
+      if(o.teacherName)settings.teacherName=o.teacherName;}
+  }catch(e){}
+  var y=document.getElementById("setYear"),c=document.getElementById("setCode"),n=document.getElementById("setName");
+  if(y)y.value=settings.schoolYear;if(c)c.value=settings.teacherCode;if(n)n.value=settings.teacherName;
+  updatePresetWarning();
+}
+
 /* 公開版：冇預載任何學生節次，上載原檔先有資料（只喺瀏覽器處理） */
 var TRIAL = [];
 
@@ -694,7 +740,9 @@ function parseDocxTable(tbl){
   }
   return rows;
 }
-function docxGroupValue(cells){
+function docxGroupValue(cells,opts){
+  opts=opts||{};var code=(opts.teacherCode||"K").toUpperCase();
+  var colorMap={K:"FFFF99",R:"FFCCFF",S:"CCFFCC"};var targetFill=colorMap[code]||"FFFF99";
   var seen={},out=[];
   cells.forEach(function(c){
     if(!c.text||c.carried)return;
@@ -702,9 +750,13 @@ function docxGroupValue(cells){
     var lines=c.text.split("\n").map(function(x){return x.trim();}).filter(Boolean);
     if(!lines.length)return;
     var first=lines[0],rest=lines.slice(1);
-    if(c.fill==="FFCCFF"||c.fill==="CCFFCC"||c.fill==="000000")return; /* 其他支援老師／黑格 */
-    if(c.fill==="FFFF99"||/Kimmy/i.test(c.text)){
-      if(!/^K\s/.test(first))first="K "+first;
+    if((c.fill==="FFCCFF"||c.fill==="CCFFCC"||c.fill==="FFFF99")&&c.fill!==targetFill)return;
+    if(c.fill==="000000")return;
+    var personalSubject=opts.personal&&/^\d[A-D]\+?\s*(中閱|中作|生命|中功|數功)/.test(first);
+    var personalSubject2=opts.personal&&/^\d[A-D]、.*(中功|數功)/.test(first);
+    if(c.fill===targetFill||new RegExp("^"+code+"\\s").test(first)||
+       (opts.teacherName&&c.text.indexOf(opts.teacherName)>=0)||personalSubject||personalSubject2){
+      if(!new RegExp("^"+code+"\\s").test(first))first=code+" "+first;
       if(first.indexOf("抽離")<0)first+="（抽離）";
       out.push([first].concat(rest).join("\n"));return;
     }
@@ -715,7 +767,7 @@ function docxGroupValue(cells){
   });
   return out[0]||"";
 }
-function transformDocxTable(rows){
+function transformDocxTable(rows,opts){
   var morning=-1,afternoon=-1,dayGroups=[],weekGroups=[];
   rows.forEach(function(cells,i){
     var days=cells.filter(function(c){return /^DAY\s*[A-F]$/i.test(c.text.trim());});
@@ -736,12 +788,12 @@ function transformDocxTable(rows){
     if(!timeCell)return;
     var time=/\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}/.exec(timeCell.text)[0].replace(/\s/g,"");
     if(afternoon<0||i<afternoon){
-      var row=[time].concat(dayGroups.map(function(g){return docxGroupValue(cellsIn(cells,g));}))
+      var row=[time].concat(dayGroups.map(function(g){return docxGroupValue(cellsIn(cells,g),opts);}))
         .concat(weekGroups.map(function(){return "";}));
       if(row.slice(1).some(Boolean))out.push(row);
     }else{
       weekGroups.forEach(function(g,wi){
-        var value=docxGroupValue(cellsIn(cells,g));if(!value)return;
+        var value=docxGroupValue(cellsIn(cells,g),opts);if(!value)return;
         var t=time;
         if(g.label==="星期四"&&/中功/.test(value))t="14:15-14:50";
         if(g.label==="星期四"&&/童軍/.test(value))t="14:50-15:30";
@@ -755,17 +807,34 @@ function transformDocxTable(rows){
   out.forEach(function(r){var k=r.join("|");if(!seen[k]){seen[k]=1;dedup.push(r);}});
   return dedup;
 }
-function parseDocx(buf){
+function parseDocx(buf,opts){
+  opts=opts||(typeof settings!=="undefined"?settings:{});
   return unzip(buf).then(function(files){
     if(!files["word/document.xml"])throw new Error("讀唔到呢個 Word 檔，請確認係 .docx 學校原檔。");
     var xml=new TextDecoder().decode(files["word/document.xml"]);
-    var tbls=xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>/g)||[],chosen=null;
-    tbls.forEach(function(tbl){
-      var rows=transformDocxTable(parseDocxTable(tbl));
-      if(rows&&rows.length>3)chosen=rows; /* 用最後一張合併表 */
+    var nameMap={K:"Kimmy",R:"Rachel",S:"Suki"};
+    var teacherName=opts.teacherName||nameMap[(opts.teacherCode||"K").toUpperCase()]||"";
+    var tokens=xml.match(/<w:tbl>[\s\S]*?<\/w:tbl>|<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g)||[];
+    var heading="",chosen=null,bestScore=-1;
+    tokens.forEach(function(tok){
+      if(tok.indexOf("<w:tbl>")!==0){
+        var txt=docxCellText(tok);
+        if(/支援老師/.test(txt))heading=txt;
+        return;
+      }
+      var personal=teacherName&&heading.indexOf(teacherName)>=0;
+      var rows=transformDocxTable(parseDocxTable(tok),
+        {teacherCode:opts.teacherCode,teacherName:teacherName,personal:personal});
+      if(!rows||rows.length<=3)return;
+      var cells=0,pull=0,lessons=0;
+      rows.slice(1).forEach(function(r){r.slice(1).forEach(function(c){
+        if(c){cells++;if(/抽離/.test(c))pull++;
+          if(/中文|中作|中閱|中默|X（ST/.test(c))lessons++;}});});
+      var score=cells+pull*2+lessons*3;
+      if(score>=bestScore){bestScore=score;chosen=rows;}
     });
-    if(!chosen)throw new Error("Word 入面搵唔到 Day A-F 合併時間表，請上載含最後表嗰份 .docx。");
-    return [{name:"Word合併時間表（最後表）",rows:chosen}];
+    if(!chosen)throw new Error("Word 入面搵唔到 Day A-F 合併時間表，請上載學校 .docx 原檔。");
+    return [{name:"Word合併時間表",rows:chosen}];
   });
 }
 
@@ -1181,8 +1250,12 @@ function interpretCommitments(rows,fallbackYear,kind){
       items=uniq;
       var combined=items.some(function(x){return x.kind==="pullout";})&&
         items.some(function(x){return x.kind==="lesson";});
-      if(combined)notes.push("呢份係課堂＋抽離合併表，已一次過取代③④預設，唔會重複計。");
-      return {items:items,anomalies:anomalies,notes:notes,combined:combined};
+      var lessonCount=items.filter(function(x){return x.kind==="lesson"&&!/早會/.test(x.title);}).length;
+      var combinedFull=combined&&(lessonCount>=8||items.some(function(x){return /^X/.test(x.title);}));
+      if(combined)notes.push(combinedFull?
+        "呢份係課堂＋抽離合併表，已一次過取代③④預設，唔會重複計。":
+        "Word 入面中文課堂未齊，已保留內置預設中文堂補齊撞堂；抽離課用上載嗰份。");
+      return {items:items,anomalies:anomalies,notes:notes,combined:combined,combinedFull:combinedFull};
     }
   }
   var header=findHeader(rows,[
@@ -1228,8 +1301,12 @@ function interpretCommitments(rows,fallbackYear,kind){
   if(items.length===0)throw new Error("檔案入面讀唔到任何完整時段，請核對格式。");
   var combined2=items.some(function(x){return x.kind==="pullout";})&&
     items.some(function(x){return x.kind==="lesson";});
-  if(combined2)notes.push("呢份係課堂＋抽離合併表，已一次過取代③④預設，唔會重複計。");
-  return {items:items,anomalies:anomalies,notes:notes,combined:combined2};
+  var lessonCount2=items.filter(function(x){return x.kind==="lesson"&&!/早會/.test(x.title);}).length;
+  var combinedFull2=combined2&&(lessonCount2>=8||items.some(function(x){return /^X/.test(x.title);}));
+  if(combined2)notes.push(combinedFull2?
+    "呢份係課堂＋抽離合併表，已一次過取代③④預設，唔會重複計。":
+    "上載表中文課堂未齊，已保留內置預設中文堂補齊撞堂；抽離課用上載嗰份。");
+  return {items:items,anomalies:anomalies,notes:notes,combined:combined2,combinedFull:combinedFull2};
 }
 
 /* ---------- ② 校曆 ---------- */
@@ -1896,6 +1973,23 @@ function applyRefResult(kind,result,sourceName){
     setSlotStatus("cal","已上載："+sourceName+"｜讀到 "+result.items.length+
       " 日校曆，Day／假期／活動已自動對落每節","ok");
     $("clear-cal").classList.remove("hidden");
+  }else if(result.combined&&!result.combinedFull){
+    var uploadedPull=result.items.filter(function(x){return x.kind==="pullout";});
+    var uploadedLessons=result.items.filter(function(x){return x.kind==="lesson";});
+    var merged=uploadedLessons.slice();
+    DEFAULT_LESSONS.forEach(function(d){
+      var overlap=uploadedLessons.some(function(u){
+        return u.dayLabel===d.dayLabel&&u.weekday===d.weekday&&
+          u.startTime<d.endTime&&d.startTime<u.endTime;});
+      if(!overlap)merged.push(d);
+    });
+    state.lessons=merged;state.lessonsSource=sourceName+"＋預設中文堂";
+    state.pullout=uploadedPull;state.pulloutSource=sourceName;state.combinedSource=sourceName;
+    setSlotStatus("lesson","已上載 Word 表："+sourceName+"｜中文堂未齊，已用 "+PRESET_YEAR+
+      " 預設補齊"+(presetExpired()?"（⚠預設過期，請核對）":""),presetExpired()?"warn":"ok");
+    setSlotStatus("pull","已由③ Word 表讀到 "+uploadedPull.length+" 個抽離時段，唔使再上載","ok");
+    $("clear-lesson").classList.remove("hidden");
+    $("clear-pull").classList.remove("hidden");
   }else if(result.combined){
     state.lessons=result.items;state.lessonsSource=sourceName;
     state.pullout=[];state.pulloutSource=sourceName;state.combinedSource=sourceName;
@@ -2003,6 +2097,30 @@ function init(){
   var js=$("jsStatus");
   if(js){js.className="ok";js.textContent="✓ 工具已載入，啲掣撳得。上載檔案撳每個位下面個框；下載如被預覽擋住，頁面會出藍色後備連結畀你撳。";}
   var nextMonth=new Date();nextMonth.setMonth(nextMonth.getMonth()+1);$("fallbackYear").value=nextMonth.getFullYear();
+  loadSettings();
+  ["setYear","setCode","setName"].forEach(function(id){
+    $(id).addEventListener("change",function(){
+      settings.schoolYear=$("setYear").value;
+      settings.teacherCode=$("setCode").value;
+      settings.teacherName=$("setName").value.trim()||settings.teacherName;
+      saveSettings();toast("設定已存喺呢部機瀏覽器");
+    });
+  });
+  $("exportSettingsBtn").addEventListener("click",function(){
+    downloadText("ST工具設定.json",JSON.stringify(settings,null,2),"application/json");
+  });
+  $("importSettingsFile").addEventListener("change",function(e){
+    var f=e.target.files[0];if(!f)return;
+    f.text().then(function(t){
+      var o=JSON.parse(t);
+      if(o.schoolYear)settings.schoolYear=o.schoolYear;
+      if(o.teacherCode)settings.teacherCode=o.teacherCode;
+      if(o.teacherName)settings.teacherName=o.teacherName;
+      $("setYear").value=settings.schoolYear;$("setCode").value=settings.teacherCode;
+      $("setName").value=settings.teacherName;saveSettings();toast("設定已匯入");
+    }).catch(function(){toast("設定檔讀唔到");});
+    e.target.value="";
+  });
   $("preset-lesson").innerHTML=presetHtml(DEFAULT_LESSONS);
   $("preset-pull").innerHTML=presetHtml(DEFAULT_PULLOUT);
 
@@ -2188,7 +2306,7 @@ function init(){
 if(typeof document!=="undefined"&&document.getElementById("app"))init();
 if(typeof module!=="undefined"&&module.exports){
   module.exports={interpretStRows:interpretStRows,interpretStBlockSheets:interpretStBlockSheets,interpretSchoolCalendarSheets:interpretSchoolCalendarSheets,interpretOcrText:interpretOcrText,interpretCommitments:interpretCommitments,
-    interpretCalendar:interpretCalendar,findClashes:findClashes,guessDayLabel:guessDayLabel,parseXlsx:parseXlsx,parseDocx:parseDocx,
+    interpretCalendar:interpretCalendar,findClashes:findClashes,guessDayLabel:guessDayLabel,parseXlsx:parseXlsx,parseDocx:parseDocx,transformDocxTable:transformDocxTable,parseDocxTable:parseDocxTable,settings:settings,PRESET_YEAR:PRESET_YEAR,
     DEFAULT_LESSONS:DEFAULT_LESSONS,DEFAULT_PULLOUT:DEFAULT_PULLOUT,TRIAL:TRIAL,
     parseCsv:parseCsv,parseDelimitedText:parseDelimitedText};
 }
