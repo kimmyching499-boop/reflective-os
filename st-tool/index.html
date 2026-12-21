@@ -47,6 +47,7 @@ button.danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
 button:disabled{opacity:.45;cursor:not-allowed}
 input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:10px;
   padding:8px 10px;min-height:40px}
+details.preview{margin-top:8px}details.preview summary{cursor:pointer;font-weight:700}details.preview textarea{font-family:monospace;font-size:12px}
 textarea{width:100%;line-height:1.5}
 label{font-size:.9rem}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -292,6 +293,15 @@ details .inner{padding:8px 2px}
           <li><b>上載後頁面會做：</b>讀齊所有日子嘅節次，你再喺下面揀日期範圍決定今次做邊幾日；自動對校曆同撞堂，標自己帶／同事代帶。</li>
         </ul>
         <div class="status" id="status-st" data-dynamic>未上載——公開版冇預載學生節次</div>
+        <details class="preview hidden" id="preview-st" data-dynamic>
+          <summary>摺疊預覽：ST節次分析結果（CSV，撳開核對）</summary>
+          <textarea readonly rows="8" id="previewCsv-st" aria-label="ST節次 CSV 預覽"></textarea>
+          <div class="row">
+            <button type="button" data-preview-copy="st">複製 CSV</button>
+            <button type="button" data-preview-download="st">下載 CSV</button>
+          </div>
+          <p class="small">預覽唔含學生姓名同電話，只列分析到嘅日期／時間／班別／課堂，方便核對有冇讀漏。</p>
+        </details>
         <div class="row">
           <label for="file-st"><b>上載 ST 長清單：</b>撳下面個框揀檔案</label>
           <input type="file" id="file-st" accept=".xlsx,.csv,.txt">
@@ -315,6 +325,15 @@ details .inner{padding:8px 2px}
           <li><b>上載後頁面會做：</b>每節自動配啱 Day；假期日嘅節次自動標「待確認」唔入日曆；活動／考試日會出黃色提示。</li>
         </ul>
         <div class="status warn" id="status-cal" data-dynamic>未上載——Day 用推算，假期未核對</div>
+        <details class="preview hidden" id="preview-cal" data-dynamic>
+          <summary>摺疊預覽：校曆分析結果（CSV，撳開核對）</summary>
+          <textarea readonly rows="8" id="previewCsv-cal" aria-label="校曆 CSV 預覽"></textarea>
+          <div class="row">
+            <button type="button" data-preview-copy="cal">複製 CSV</button>
+            <button type="button" data-preview-download="cal">下載 CSV</button>
+          </div>
+          <p class="small">預覽唔含學生姓名同電話，只列分析到嘅日期／時間／班別／課堂，方便核對有冇讀漏。</p>
+        </details>
         <div class="row">
           <label for="file-cal"><b>上載校曆表：</b>撳下面個框揀檔案</label>
           <input type="file" id="file-cal" accept=".xlsx,.csv,.txt,.ics">
@@ -339,6 +358,15 @@ details .inner{padding:8px 2px}
           <li><b>上載後頁面會做：</b>用你份表對撞堂，撞正你上堂時間嘅 ST 節次自動標「同事代帶」並寫明撞邊堂。中文課堂＋K抽離＋X位嘅合併時間表（包括學校 Word .docx 最後表）上載呢度一次就得，④唔使再上載，工具會自動分課堂／抽離，唔會同預設重複計。</li>
         </ul>
         <div class="status" id="status-lesson" data-dynamic>未上載——用內置預設課堂表</div>
+        <details class="preview hidden" id="preview-lesson" data-dynamic>
+          <summary>摺疊預覽：課堂／合併表分析結果（CSV，撳開核對）</summary>
+          <textarea readonly rows="8" id="previewCsv-lesson" aria-label="課堂／合併表 CSV 預覽"></textarea>
+          <div class="row">
+            <button type="button" data-preview-copy="lesson">複製 CSV</button>
+            <button type="button" data-preview-download="lesson">下載 CSV</button>
+          </div>
+          <p class="small">預覽唔含學生姓名同電話，只列分析到嘅日期／時間／班別／課堂，方便核對有冇讀漏。</p>
+        </details>
         <div class="row">
           <label for="file-lesson"><b>上載課堂表：</b>撳下面個框揀檔案</label>
           <input type="file" id="file-lesson" accept=".xlsx,.csv,.txt,.ics,.docx,image/*">
@@ -365,6 +393,15 @@ details .inner{padding:8px 2px}
           <li><b>上載後頁面會做：</b>抽離課同課堂一齊對撞堂，撞正抽離課嘅 ST 一樣標「同事代帶」連原因。</li>
         </ul>
         <div class="status" id="status-pull" data-dynamic>未上載——用內置預設 K 抽離課</div>
+        <details class="preview hidden" id="preview-pull" data-dynamic>
+          <summary>摺疊預覽：抽離課分析結果（CSV，撳開核對）</summary>
+          <textarea readonly rows="8" id="previewCsv-pull" aria-label="抽離課 CSV 預覽"></textarea>
+          <div class="row">
+            <button type="button" data-preview-copy="pull">複製 CSV</button>
+            <button type="button" data-preview-download="pull">下載 CSV</button>
+          </div>
+          <p class="small">預覽唔含學生姓名同電話，只列分析到嘅日期／時間／班別／課堂，方便核對有冇讀漏。</p>
+        </details>
         <div class="row">
           <label for="file-pull"><b>上載抽離課表：</b>撳下面個框揀檔案</label>
           <input type="file" id="file-pull" accept=".xlsx,.csv,.txt,.ics,.docx,image/*">
@@ -1924,6 +1961,48 @@ function readFileRows(file){
     return {sheets:[{name:file.name,rows:parseDelimitedText(text)}]};
   });
 }
+function csvEscape(v){
+  var t=String(v==null?"":v);
+  return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
+}
+function toCsv(rows){return rows.map(function(r){return r.map(csvEscape).join(",");}).join("\n");}
+function previewCsvSt(result){
+  var rows=[["日期","星期","Day","開始","結束","班別","老師","原檔代帶","備註"]];
+  result.sessions.forEach(function(x){
+    rows.push([x.date,"星期"+weekdayOf(x.date),x.fileDay||"",x.startTime,x.endTime,
+      x.classLabel,x.teacherLabel||"",x.fileCover?"同事代帶":"",x.remark||""]);
+  });
+  return toCsv(rows);
+}
+function previewCsvRef(kind,result){
+  if(kind==="cal"){
+    var rows=[["日期","星期","Day","類型","事項"]];
+    result.items.forEach(function(x){
+      rows.push([x.date,"星期"+weekdayOf(x.date),x.dayLabel||"",CAL_LABEL[x.kind]||x.kind,x.title||""]);
+    });
+    return toCsv(rows);
+  }
+  var rows2=[["Day","星期","開始","結束","類型","課堂"]];
+  result.items.forEach(function(x){
+    rows2.push([x.dayLabel||"",x.weekday!=null?"星期"+WEEKDAYS[x.weekday]:"",
+      x.startTime,x.endTime,x.kind==="pullout"?"抽離課":"課堂",
+      String(x.title||"").split("\n")[0]]);
+  });
+  return toCsv(rows2);
+}
+var previewData={};
+function setPreview(slot,csv,sourceName){
+  previewData[slot]={csv:csv,sourceName:sourceName||""};
+  if(typeof document==="undefined")return;
+  var box=document.getElementById("preview-"+slot),ta=document.getElementById("previewCsv-"+slot);
+  if(box&&ta){ta.value=csv;box.classList.remove("hidden");}
+}
+function clearPreview(slot){
+  delete previewData[slot];
+  if(typeof document==="undefined")return;
+  var box=document.getElementById("preview-"+slot),ta=document.getElementById("previewCsv-"+slot);
+  if(ta)ta.value="";if(box){box.classList.add("hidden");box.open=false;}
+}
 function applyStResult(result,sourceName){
   state.sessions=result.sessions.map(makeSession);
   state.sourceName=sourceName;
@@ -1935,6 +2014,7 @@ function applyStResult(result,sourceName){
   state.rangeStart=dates[0];state.rangeEnd=dates[dates.length-1];
   $("rangeStart").value=state.rangeStart;
   $("rangeEnd").value=state.rangeEnd;
+  setPreview("st",previewCsvSt(result),sourceName);
   setSlotStatus("st","已上載："+sourceName+"｜讀到 "+result.sessions.length+" 節（"+
     dates[0]+" 至 "+dates[dates.length-1]+"），下面揀今次做邊幾日","ok");
   render();
@@ -1965,6 +2045,12 @@ function handleStFile(file){
   });
 }
 function applyRefResult(kind,result,sourceName){
+  if(kind==="cal")setPreview("cal",previewCsvRef("cal",result),sourceName);
+  else if(result.combined){
+    setPreview("lesson",previewCsvRef("lesson",result),sourceName);
+    setPreview("pull",previewCsvRef("pull",
+      {items:result.items.filter(function(x){return x.kind==="pullout";})}),sourceName);
+  }else setPreview(kind,previewCsvRef(kind,result),sourceName);
   if(kind==="cal"){
     state.calendar={};
     result.items.forEach(function(d){state.calendar[d.date]=d;});
@@ -2134,12 +2220,32 @@ function init(){
       e.target.value="";
     });
   });
+  document.querySelectorAll("[data-preview-copy]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var slot=btn.getAttribute("data-preview-copy"),ta=$("previewCsv-"+slot);
+      if(!ta||!ta.value)return;
+      ta.select();
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(ta.value).then(function(){toast("CSV 已複製");})
+          .catch(function(){toast("已選取 CSV，請長按複製");});
+      }else toast("已選取 CSV，請長按複製");
+    });
+  });
+  document.querySelectorAll("[data-preview-download]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var slot=btn.getAttribute("data-preview-download"),d=previewData[slot];
+      if(!d)return;
+      var names={st:"ST節次預覽.csv",cal:"校曆預覽.csv",lesson:"課堂合併表預覽.csv",pull:"抽離課預覽.csv"};
+      downloadText(names[slot]||"預覽.csv","\ufeff"+d.csv,"text/csv;charset=utf-8");
+    });
+  });
   document.querySelectorAll("[data-paste]").forEach(function(btn){
     btn.addEventListener("click",function(){handlePaste(btn.getAttribute("data-paste"));});
   });
   document.querySelectorAll("[data-clear-ref]").forEach(function(btn){
     btn.addEventListener("click",function(){
       var kind=btn.getAttribute("data-clear-ref");
+      clearPreview(kind);
       if(kind==="cal"){
         state.calendar={};state.calendarSource=null;state.calendarCount=0;
         setSlotStatus("cal","未上載——Day 用推算，假期未核對","warn");
@@ -2148,6 +2254,7 @@ function init(){
         state.pullout=DEFAULT_PULLOUT.slice();state.pulloutSource=null;state.combinedSource=null;
         setSlotStatus("lesson","未上載——用內置預設課堂表","");
         setSlotStatus("pull","未上載——用內置預設 K 抽離課","");
+        clearPreview("lesson");clearPreview("pull");
         $("clear-lesson").classList.add("hidden");
         $("clear-pull").classList.add("hidden");
       }else if(kind==="lesson"){
@@ -2306,7 +2413,7 @@ function init(){
 if(typeof document!=="undefined"&&document.getElementById("app"))init();
 if(typeof module!=="undefined"&&module.exports){
   module.exports={interpretStRows:interpretStRows,interpretStBlockSheets:interpretStBlockSheets,interpretSchoolCalendarSheets:interpretSchoolCalendarSheets,interpretOcrText:interpretOcrText,interpretCommitments:interpretCommitments,
-    interpretCalendar:interpretCalendar,findClashes:findClashes,guessDayLabel:guessDayLabel,parseXlsx:parseXlsx,parseDocx:parseDocx,transformDocxTable:transformDocxTable,parseDocxTable:parseDocxTable,settings:settings,PRESET_YEAR:PRESET_YEAR,
+    interpretCalendar:interpretCalendar,findClashes:findClashes,guessDayLabel:guessDayLabel,parseXlsx:parseXlsx,parseDocx:parseDocx,transformDocxTable:transformDocxTable,parseDocxTable:parseDocxTable,previewCsvSt:previewCsvSt,previewCsvRef:previewCsvRef,toCsv:toCsv,settings:settings,PRESET_YEAR:PRESET_YEAR,
     DEFAULT_LESSONS:DEFAULT_LESSONS,DEFAULT_PULLOUT:DEFAULT_PULLOUT,TRIAL:TRIAL,
     parseCsv:parseCsv,parseDelimitedText:parseDelimitedText};
 }
